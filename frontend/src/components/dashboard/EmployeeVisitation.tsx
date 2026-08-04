@@ -1,0 +1,747 @@
+import { useEffect, useState, type FormEvent } from "react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { Plus, TriangleAlert, Search, X, Eye, Pencil, FileDown, Lightbulb } from "lucide-react"
+import * as XLSX from "xlsx"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog"
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table"
+import {
+  addVisitation,
+  getVisitations,
+  updateVisitation,
+  type VisitationInput,
+  type VisitationRecord,
+} from "@/lib/visitations"
+import { getMedicines, type Medicine } from "@/lib/medicines"
+import { getEmployees, type Employee } from "@/lib/employees"
+import { findSuggestedMedicine, getComplaintSuggestion } from "@/lib/complaintSuggestions"
+
+const NO_MEDICINE = "none"
+
+type FormState = Omit<VisitationInput, "medicineId" | "quantity"> & {
+  medicineId: string
+  quantity: string
+}
+
+const EMPTY_FORM: FormState = {
+  date: "",
+  time: "",
+  patientName: "",
+  department: "",
+  complaint: "",
+  assessment: "",
+  remarks: "",
+  medicineId: NO_MEDICINE,
+  quantity: "",
+}
+
+function formatDate(date: string) {
+  if (!date) return ""
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  })
+}
+
+function formatTime(time: string) {
+  if (!time) return ""
+  const [hours, minutes] = time.split(":").map(Number)
+  const period = hours >= 12 ? "PM" : "AM"
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12
+  return `${hour12}:${String(minutes).padStart(2, "0")} ${period}`
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Something went wrong. Please try again."
+}
+
+function exportToXlsx(records: VisitationRecord[]) {
+  const rows = records.map((record) => ({
+    Date: formatDate(record.date),
+    Time: formatTime(record.time),
+    "Patient Name": record.patientName,
+    "Department / Designation": record.department,
+    "Complaint / Visit": record.complaint,
+    Assessment: record.assessment,
+    Medicine: record.medicineName
+      ? `${record.medicineName}${record.quantity ? ` ×${record.quantity}` : ""}`
+      : "—",
+    "Intervention / Remarks": record.remarks,
+  }))
+
+  const worksheet = XLSX.utils.json_to_sheet(rows)
+  worksheet["!cols"] = [
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 22 },
+    { wch: 26 },
+    { wch: 30 },
+    { wch: 30 },
+    { wch: 20 },
+    { wch: 30 },
+  ]
+
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Visitations")
+
+  const stamp = new Date().toISOString().slice(0, 10)
+  XLSX.writeFile(workbook, `employee-clinic-visitation-${stamp}.xlsx`)
+}
+
+export default function EmployeeVisitation() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const [records, setRecords] = useState<VisitationRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
+
+  const [medicines, setMedicines] = useState<Medicine[]>([])
+  const [medicinesError, setMedicinesError] = useState("")
+
+  const [employees, setEmployees] = useState<Employee[]>([])
+
+  const [open, setOpen] = useState(false)
+  const [editingRecord, setEditingRecord] = useState<VisitationRecord | null>(null)
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [suggestionDismissed, setSuggestionDismissed] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState("")
+
+  const [viewingRecord, setViewingRecord] = useState<VisitationRecord | null>(null)
+
+  const [search, setSearch] = useState("")
+  const [dateFrom, setDateFrom] = useState("")
+  const [dateTo, setDateTo] = useState("")
+  const hasFilters = search.trim() !== "" || dateFrom !== "" || dateTo !== ""
+
+  function clearFilters() {
+    setSearch("")
+    setDateFrom("")
+    setDateTo("")
+  }
+
+  const filteredRecords = records.filter((record) => {
+    if (search.trim() && !record.patientName.toLowerCase().includes(search.trim().toLowerCase())) {
+      return false
+    }
+    if (dateFrom && record.date < dateFrom) return false
+    if (dateTo && record.date > dateTo) return false
+    return true
+  })
+
+  function loadRecords() {
+    setLoading(true)
+    setLoadError("")
+    getVisitations()
+      .then(setRecords)
+      .catch((error: unknown) => setLoadError(getErrorMessage(error)))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadRecords()
+    getMedicines()
+      .then(setMedicines)
+      .catch((error: unknown) => setMedicinesError(getErrorMessage(error)))
+    getEmployees()
+      .then(setEmployees)
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if ((location.state as { openAdd?: boolean } | null)?.openAdd) {
+      openAddDialog()
+      navigate(location.pathname, { replace: true, state: {} })
+    }
+  }, [location.state])
+
+  function updateField<K extends keyof FormState>(field: K, value: FormState[K]) {
+    setForm((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const selectedMedicine = medicines.find((medicine) => String(medicine.id) === form.medicineId)
+
+  const medicineOptions = [
+    { value: NO_MEDICINE, label: "None" },
+    ...medicines.map((medicine) => ({ value: String(medicine.id), label: medicine.name })),
+  ]
+
+  const complaintSuggestion = getComplaintSuggestion(form.complaint)
+  const suggestedMedicine = complaintSuggestion
+    ? findSuggestedMedicine(medicines, complaintSuggestion.medicineKeywords)
+    : null
+
+  function applySuggestion() {
+    if (!complaintSuggestion) return
+    updateField("assessment", complaintSuggestion.assessment)
+    updateField("remarks", complaintSuggestion.remarks)
+    if (suggestedMedicine) {
+      updateField("medicineId", String(suggestedMedicine.id))
+      updateField("quantity", String(complaintSuggestion.quantity))
+    }
+    setSuggestionDismissed(true)
+  }
+
+  function resetForm() {
+    setForm(EMPTY_FORM)
+    setEditingRecord(null)
+    setSuggestionDismissed(false)
+  }
+
+  function openAddDialog() {
+    setEditingRecord(null)
+    setForm(EMPTY_FORM)
+    setFormError("")
+    setSuggestionDismissed(false)
+    setOpen(true)
+  }
+
+  function openEditDialog(record: VisitationRecord) {
+    setEditingRecord(record)
+    setForm({
+      date: record.date,
+      time: record.time,
+      patientName: record.patientName,
+      department: record.department,
+      complaint: record.complaint,
+      assessment: record.assessment,
+      remarks: record.remarks,
+      medicineId: record.medicineId ? String(record.medicineId) : NO_MEDICINE,
+      quantity: record.quantity ? String(record.quantity) : "",
+    })
+    setFormError("")
+    setSuggestionDismissed(true)
+    setOpen(true)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setFormError("")
+
+    const hasMedicine = form.medicineId !== NO_MEDICINE
+    const payload: VisitationInput = {
+      date: form.date,
+      time: form.time,
+      patientName: form.patientName,
+      department: form.department,
+      complaint: form.complaint,
+      assessment: form.assessment,
+      remarks: form.remarks,
+      medicineId: hasMedicine ? Number(form.medicineId) : null,
+      quantity: hasMedicine ? Number(form.quantity) : null,
+    }
+
+    try {
+      if (editingRecord) {
+        const record = await updateVisitation(editingRecord.id, payload)
+        setRecords((prev) => prev.map((r) => (r.id === record.id ? record : r)))
+        getMedicines()
+          .then(setMedicines)
+          .catch(() => {})
+      } else {
+        const record = await addVisitation(payload)
+        setRecords((prev) => [record, ...prev])
+        if (hasMedicine) {
+          setMedicines((prev) =>
+            prev.map((medicine) =>
+              medicine.id === payload.medicineId
+                ? { ...medicine, stock: medicine.stock - (payload.quantity ?? 0) }
+                : medicine
+            )
+          )
+        }
+      }
+      resetForm()
+      setOpen(false)
+    } catch (error) {
+      setFormError(getErrorMessage(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="font-heading text-2xl font-semibold tracking-tight text-foreground">
+            Employee Clinic Visitation
+          </h2>
+          <p className="mt-1 text-muted-foreground">Log every employee visit to the clinic.</p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={filteredRecords.length === 0}
+            onClick={() => exportToXlsx(filteredRecords)}
+          >
+            <FileDown />
+            Export to Excel
+          </Button>
+          <Button onClick={openAddDialog}>
+            <Plus />
+            Add Record
+          </Button>
+        </div>
+
+        <Dialog
+          open={open}
+          onOpenChange={(nextOpen) => {
+            setOpen(nextOpen)
+            if (!nextOpen) {
+              setFormError("")
+              resetForm()
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{editingRecord ? "Edit Visitation Record" : "Add Visitation Record"}</DialogTitle>
+              <DialogDescription>
+                {editingRecord
+                  ? "Update the details of this employee's clinic visit."
+                  : "Log the details of an employee's clinic visit."}
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="date">Date</Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={form.date}
+                    onChange={(event) => updateField("date", event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="time">Time</Label>
+                  <Input
+                    id="time"
+                    type="time"
+                    value={form.time}
+                    onChange={(event) => updateField("time", event.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="patientName">Patient Name</Label>
+                <Input
+                  id="patientName"
+                  list="employee-names"
+                  placeholder="Juan Dela Cruz"
+                  value={form.patientName}
+                  onChange={(event) => {
+                    const name = event.target.value
+                    updateField("patientName", name)
+                    if (!form.department) {
+                      const match = employees.find(
+                        (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
+                      )
+                      if (match) updateField("department", match.department)
+                    }
+                  }}
+                  required
+                />
+                <datalist id="employee-names">
+                  {employees.map((employee) => (
+                    <option key={employee.id} value={employee.name} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="department">Department / Designation</Label>
+                <Input
+                  id="department"
+                  placeholder="IT Department - Software Engineer"
+                  value={form.department}
+                  onChange={(event) => updateField("department", event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="complaint">Complaint / Visit</Label>
+                <Textarea
+                  id="complaint"
+                  placeholder="Reason for the visit"
+                  value={form.complaint}
+                  onChange={(event) => {
+                    updateField("complaint", event.target.value)
+                    setSuggestionDismissed(false)
+                  }}
+                  required
+                />
+              </div>
+
+              {complaintSuggestion && !suggestionDismissed && (
+                <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
+                  <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <div className="flex-1">
+                    <p className="font-medium text-foreground">Suggested assessment</p>
+                    <p className="mt-0.5 text-muted-foreground">{complaintSuggestion.assessment}</p>
+                    <p className="mt-1 text-muted-foreground">
+                      Medicine:{" "}
+                      <span className="font-medium text-foreground">
+                        {suggestedMedicine
+                          ? `${suggestedMedicine.name} (${suggestedMedicine.stock} in stock)`
+                          : "none in stock"}
+                      </span>
+                    </p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={applySuggestion}>
+                    Apply
+                  </Button>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="assessment">Assessment</Label>
+                <Textarea
+                  id="assessment"
+                  placeholder="Clinical assessment"
+                  value={form.assessment}
+                  onChange={(event) => updateField("assessment", event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="remarks">Intervention / Remarks</Label>
+                <Textarea
+                  id="remarks"
+                  placeholder="Actions taken and remarks"
+                  value={form.remarks}
+                  onChange={(event) => updateField("remarks", event.target.value)}
+                  required
+                />
+
+                <div className="mt-1 grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/30 p-3">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="medicine">Medicine given</Label>
+                    <Select
+                      items={medicineOptions}
+                      value={form.medicineId}
+                      onValueChange={(value) => {
+                        const nextValue = value ?? NO_MEDICINE
+                        updateField("medicineId", nextValue)
+                        if (nextValue === NO_MEDICINE) updateField("quantity", "")
+                      }}
+                    >
+                      <SelectTrigger id="medicine" className="w-full">
+                        <SelectValue placeholder="None" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_MEDICINE}>None</SelectItem>
+                        {medicines.map((medicine) => (
+                          <SelectItem
+                            key={medicine.id}
+                            value={String(medicine.id)}
+                            disabled={medicine.stock <= 0 || medicine.isExpired}
+                          >
+                            {medicine.name}{" "}
+                            {medicine.isExpired
+                              ? "(expired)"
+                              : `(${medicine.stock} in stock)`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {medicinesError && (
+                      <p className="text-xs text-destructive">{medicinesError}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="quantity">Quantity</Label>
+                    <Input
+                      id="quantity"
+                      type="number"
+                      min={1}
+                      max={selectedMedicine?.stock}
+                      value={form.quantity}
+                      onChange={(event) => updateField("quantity", event.target.value)}
+                      disabled={form.medicineId === NO_MEDICINE}
+                      required={form.medicineId !== NO_MEDICINE}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {formError && (
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                  {formError}
+                </div>
+              )}
+
+              <DialogFooter>
+                <DialogClose render={<Button type="button" variant="outline" disabled={saving} />}>
+                  Cancel
+                </DialogClose>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving…" : editingRecord ? "Save Changes" : "Save Record"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-end gap-3">
+        <div className="flex min-w-48 flex-1 flex-col gap-2">
+          <Label htmlFor="search" className="text-xs text-muted-foreground">
+            Search
+          </Label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="search"
+              placeholder="Search patient name…"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="pl-8"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="dateFrom" className="text-xs text-muted-foreground">
+            Date from
+          </Label>
+          <Input
+            id="dateFrom"
+            type="date"
+            value={dateFrom}
+            onChange={(event) => setDateFrom(event.target.value)}
+            className="w-fit"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="dateTo" className="text-xs text-muted-foreground">
+            to
+          </Label>
+          <Input
+            id="dateTo"
+            type="date"
+            value={dateTo}
+            onChange={(event) => setDateTo(event.target.value)}
+            className="w-fit"
+          />
+        </div>
+
+        {hasFilters && (
+          <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
+            <X />
+            Clear
+          </Button>
+        )}
+      </div>
+
+      <div className="mt-6">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background py-24 text-center">
+            <p className="text-sm text-muted-foreground">Loading records…</p>
+          </div>
+        ) : loadError ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-destructive/30 bg-destructive/5 py-24 text-center">
+            <TriangleAlert className="size-6 text-destructive" />
+            <p className="mt-3 font-heading text-lg font-semibold text-foreground">
+              Couldn't load records
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={loadRecords}>
+              Try again
+            </Button>
+          </div>
+        ) : records.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background py-24 text-center">
+            <p className="font-heading text-lg font-semibold text-foreground">No records yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Add the first employee clinic visitation record.
+            </p>
+          </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background py-24 text-center">
+            <p className="font-heading text-lg font-semibold text-foreground">No matches</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              No records match your search or date filter.
+            </p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Time</TableHead>
+                  <TableHead>Patient Name</TableHead>
+                  <TableHead>Department / Designation</TableHead>
+                  <TableHead>Complaint / Visit</TableHead>
+                  <TableHead>Assessment</TableHead>
+                  <TableHead>Medicine</TableHead>
+                  <TableHead>Intervention / Remarks</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredRecords.map((record) => (
+                  <TableRow key={record.id}>
+                    <TableCell className="whitespace-nowrap">{formatDate(record.date)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatTime(record.time)}</TableCell>
+                    <TableCell className="font-medium text-foreground">
+                      {record.employeeId ? (
+                        <Link
+                          to={`/dashboard/employees/${record.employeeId}`}
+                          className="hover:text-primary hover:underline"
+                        >
+                          {record.patientName}
+                        </Link>
+                      ) : (
+                        record.patientName
+                      )}
+                    </TableCell>
+                    <TableCell>{record.department}</TableCell>
+                    <TableCell className="max-w-56">{record.complaint}</TableCell>
+                    <TableCell className="max-w-56">{record.assessment}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {record.medicineName
+                        ? `${record.medicineName}${record.quantity ? ` ×${record.quantity}` : ""}`
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="max-w-56">{record.remarks}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="View visitation record"
+                          onClick={() => setViewingRecord(record)}
+                        >
+                          <Eye />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Edit visitation record"
+                          onClick={() => openEditDialog(record)}
+                        >
+                          <Pencil />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      <Dialog open={viewingRecord !== null} onOpenChange={(next) => !next && setViewingRecord(null)}>
+        <DialogContent className="sm:max-w-lg">
+          {viewingRecord && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Visitation Record</DialogTitle>
+                <DialogDescription>
+                  {viewingRecord.patientName} · {formatDate(viewingRecord.date)} ·{" "}
+                  {formatTime(viewingRecord.time)}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="max-h-[70vh] overflow-y-auto pr-1">
+                <div className="flex flex-col gap-4">
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+                    <FormField label="Patient Name" value={viewingRecord.patientName} />
+                    <FormField label="Department / Designation" value={viewingRecord.department} />
+                  </div>
+                  <FormField label="Complaint / Visit" value={viewingRecord.complaint} />
+                  <FormField label="Assessment" value={viewingRecord.assessment} />
+                  <FormField
+                    label="Medicine"
+                    value={
+                      viewingRecord.medicineName
+                        ? `${viewingRecord.medicineName}${
+                            viewingRecord.quantity ? ` ×${viewingRecord.quantity}` : ""
+                          }`
+                        : "—"
+                    }
+                  />
+                  <FormField label="Intervention / Remarks" value={viewingRecord.remarks} />
+                </div>
+              </div>
+
+              <DialogFooter className="-mx-1">
+                <DialogClose render={<Button type="button" variant="outline" />}>Close</DialogClose>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const record = viewingRecord
+                    setViewingRecord(null)
+                    openEditDialog(record)
+                  }}
+                >
+                  <Pencil />
+                  Edit
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+function FormField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p className="mt-1 border-b border-foreground/15 pb-1.5 text-sm whitespace-pre-wrap text-foreground">
+        {value}
+      </p>
+    </div>
+  )
+}
