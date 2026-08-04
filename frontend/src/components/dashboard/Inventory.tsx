@@ -1,5 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { Plus, TriangleAlert, Search, X, Pencil, Trash2, FileDown } from "lucide-react"
+import {
+  Plus,
+  TriangleAlert,
+  Search,
+  X,
+  Pencil,
+  Trash2,
+  FileDown,
+  Package,
+  PackageX,
+  Clock,
+  CalendarX,
+} from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,6 +50,7 @@ import {
   type Medicine,
   type MedicineInput,
 } from "@/lib/medicines"
+import { cn } from "@/lib/utils"
 
 const LOW_STOCK_THRESHOLD = 10
 
@@ -142,13 +155,29 @@ export default function Inventory() {
   const [search, setSearch] = useState("")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
-  const hasFilters = search.trim() !== "" || dateFrom !== "" || dateTo !== ""
+  const [insightFilter, setInsightFilter] = useState<"all" | "restock" | "expiring" | "expired">(
+    "all"
+  )
+  const hasFilters =
+    search.trim() !== "" || dateFrom !== "" || dateTo !== "" || insightFilter !== "all"
 
   function clearFilters() {
     setSearch("")
     setDateFrom("")
     setDateTo("")
+    setInsightFilter("all")
   }
+
+  function toggleInsightFilter(filter: "restock" | "expiring" | "expired") {
+    setInsightFilter((prev) => (prev === filter ? "all" : filter))
+  }
+
+  const needsRestocking = (medicine: Medicine) =>
+    medicine.status === "active" && medicine.stock <= LOW_STOCK_THRESHOLD
+
+  const restockCount = medicines.filter(needsRestocking).length
+  const expiringSoonCount = medicines.filter((medicine) => medicine.isExpiringSoon).length
+  const expiredCount = medicines.filter((medicine) => medicine.isExpired).length
 
   const filteredMedicines = medicines.filter((medicine) => {
     if (search.trim() && !medicine.name.toLowerCase().includes(search.trim().toLowerCase())) {
@@ -157,6 +186,9 @@ export default function Inventory() {
     const updatedDate = medicine.updatedAt.slice(0, 10)
     if (dateFrom && updatedDate < dateFrom) return false
     if (dateTo && updatedDate > dateTo) return false
+    if (insightFilter === "restock" && !needsRestocking(medicine)) return false
+    if (insightFilter === "expiring" && !medicine.isExpiringSoon) return false
+    if (insightFilter === "expired" && !medicine.isExpired) return false
     return true
   })
 
@@ -423,6 +455,78 @@ export default function Inventory() {
         </Dialog>
       </div>
 
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-border/60 bg-background p-4">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Package className="size-4.5" />
+          </span>
+          <p className="mt-3 font-heading text-2xl font-semibold text-foreground">
+            {medicines.length}
+          </p>
+          <p className="text-xs text-muted-foreground">Total Items</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => toggleInsightFilter("restock")}
+          disabled={restockCount === 0}
+          className={cn(
+            "rounded-xl border p-4 text-left transition-colors disabled:cursor-default",
+            insightFilter === "restock"
+              ? "border-amber-500/50 bg-amber-500/10"
+              : "border-border/60 bg-background enabled:hover:bg-muted/40"
+          )}
+        >
+          <span className="flex size-9 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
+            <PackageX className="size-4.5" />
+          </span>
+          <p className="mt-3 font-heading text-2xl font-semibold text-foreground">
+            {restockCount}
+          </p>
+          <p className="text-xs text-muted-foreground">Needs Restocking</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggleInsightFilter("expiring")}
+          disabled={expiringSoonCount === 0}
+          className={cn(
+            "rounded-xl border p-4 text-left transition-colors disabled:cursor-default",
+            insightFilter === "expiring"
+              ? "border-amber-500/50 bg-amber-500/10"
+              : "border-border/60 bg-background enabled:hover:bg-muted/40"
+          )}
+        >
+          <span className="flex size-9 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
+            <Clock className="size-4.5" />
+          </span>
+          <p className="mt-3 font-heading text-2xl font-semibold text-foreground">
+            {expiringSoonCount}
+          </p>
+          <p className="text-xs text-muted-foreground">Expiring Soon</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggleInsightFilter("expired")}
+          disabled={expiredCount === 0}
+          className={cn(
+            "rounded-xl border p-4 text-left transition-colors disabled:cursor-default",
+            insightFilter === "expired"
+              ? "border-destructive/50 bg-destructive/10"
+              : "border-border/60 bg-background enabled:hover:bg-muted/40"
+          )}
+        >
+          <span className="flex size-9 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+            <CalendarX className="size-4.5" />
+          </span>
+          <p className="mt-3 font-heading text-2xl font-semibold text-foreground">
+            {expiredCount}
+          </p>
+          <p className="text-xs text-muted-foreground">Expired</p>
+        </button>
+      </div>
+
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
@@ -563,7 +667,7 @@ export default function Inventory() {
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background py-24 text-center">
             <p className="font-heading text-lg font-semibold text-foreground">No matches</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              No medicines match your search or date filter.
+              No medicines match your search or filters.
             </p>
             <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
               Clear filters

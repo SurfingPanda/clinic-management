@@ -17,7 +17,9 @@ export default function Footer() {
             <div className="flex items-center gap-2.5">
               <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-9 w-auto" />
               <span className="h-6 w-px bg-border" />
-              <span className="font-heading text-lg font-semibold text-foreground">ClinicPortal</span>
+              <span className="font-heading text-lg font-bold tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
+                ClinicPortal
+              </span>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               The internal system our company clinic uses to manage employee health records,

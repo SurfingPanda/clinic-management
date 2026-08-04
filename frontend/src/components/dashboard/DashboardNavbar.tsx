@@ -120,7 +120,7 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 justify-self-start">
           <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-8 w-auto" />
           <span className="hidden h-6 w-px bg-border sm:block" />
-          <span className="hidden font-heading text-lg font-semibold text-foreground sm:inline">
+          <span className="hidden font-heading text-lg font-bold tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent sm:inline">
             ClinicPortal
           </span>
         </Link>
@@ -211,7 +211,9 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
               <div className="flex h-16 items-center gap-2.5 border-b border-border/60 px-4">
                 <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-8 w-auto" />
                 <span className="h-6 w-px bg-border" />
-                <span className="font-heading text-base font-semibold text-foreground">ClinicPortal</span>
+                <span className="font-heading text-base font-bold tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
+                  ClinicPortal
+                </span>
               </div>
               <nav className="flex flex-col gap-1 overflow-y-auto p-4">
                 {isAdmin ? (

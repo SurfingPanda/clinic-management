@@ -95,7 +95,9 @@ export default function LoginPage() {
           <Link to="/" className="inline-flex items-center gap-3">
             <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-10 w-auto" />
             <span className="h-7 w-px bg-border" />
-            <span className="font-heading text-xl font-semibold text-foreground">ClinicPortal</span>
+            <span className="font-heading text-xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
+              ClinicPortal
+            </span>
           </Link>
 
           <h1 className="mt-10 font-heading text-4xl font-semibold tracking-tight text-foreground xl:text-5xl">
@@ -136,7 +138,9 @@ export default function LoginPage() {
           <Link to="/" className="flex items-center justify-center gap-2.5 lg:hidden">
             <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-9 w-auto" />
             <span className="h-6 w-px bg-border" />
-            <span className="font-heading text-lg font-semibold text-foreground">ClinicPortal</span>
+            <span className="font-heading text-lg font-bold tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
+              ClinicPortal
+            </span>
           </Link>
 
           <div className="mt-2 flex justify-center lg:mt-0">
