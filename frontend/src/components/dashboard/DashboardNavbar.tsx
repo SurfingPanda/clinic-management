@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, NavLink, useLocation } from "react-router-dom"
 import {
   LayoutDashboard,
@@ -16,6 +16,10 @@ import {
   ChevronDown,
   Menu,
   LogOut,
+  Bell,
+  PackageX,
+  Clock,
+  CalendarX,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -35,6 +39,77 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { getCurrentUser, onCurrentUserChange } from "@/lib/auth"
+import { getMedicines, LOW_STOCK_THRESHOLD, type Medicine } from "@/lib/medicines"
+
+const NOTIFICATION_POLL_INTERVAL = 2 * 60 * 1000
+const READ_NOTIFICATIONS_KEY = "wellcare_read_notifications"
+
+function loadReadIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(READ_NOTIFICATIONS_KEY)
+    return raw ? new Set(JSON.parse(raw) as string[]) : new Set()
+  } catch {
+    return new Set()
+  }
+}
+
+function saveReadIds(ids: Set<string>) {
+  try {
+    localStorage.setItem(READ_NOTIFICATIONS_KEY, JSON.stringify([...ids]))
+  } catch {
+    // ignore storage errors (e.g. private browsing)
+  }
+}
+
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  })
+}
+
+type StockNotification = {
+  id: string
+  name: string
+  detail: string
+  icon: typeof PackageX
+  tone: "amber" | "destructive"
+}
+
+function buildNotifications(medicines: Medicine[]): StockNotification[] {
+  const expired = medicines
+    .filter((m) => m.isExpired)
+    .map((m) => ({
+      id: `expired-${m.id}`,
+      name: m.name,
+      detail: `Expired ${formatDate(m.expiryDate!)}`,
+      icon: CalendarX,
+      tone: "destructive" as const,
+    }))
+
+  const lowStock = medicines
+    .filter((m) => m.status === "active" && m.stock <= LOW_STOCK_THRESHOLD)
+    .sort((a, b) => a.stock - b.stock)
+    .map((m) => ({
+      id: `low-stock-${m.id}`,
+      name: m.name,
+      detail: m.stock <= 0 ? "Out of stock" : `Only ${m.stock} ${m.unit} left`,
+      icon: PackageX,
+      tone: (m.stock <= 0 ? "destructive" : "amber") as "amber" | "destructive",
+    }))
+
+  const expiringSoon = medicines
+    .filter((m) => m.isExpiringSoon)
+    .map((m) => ({
+      id: `expiring-${m.id}`,
+      name: m.name,
+      detail: `Expiring soon (${formatDate(m.expiryDate!)})`,
+      icon: Clock,
+      tone: "amber" as const,
+    }))
+
+  return [...expired, ...lowStock, ...expiringSoon]
+}
 
 const dashboardItem = { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, end: true }
 const employeesItem = { label: "Employees", to: "/dashboard/employees", icon: Users, end: false }
@@ -107,8 +182,58 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
   const location = useLocation()
   const [user, setUser] = useState(getCurrentUser())
   const isAdmin = user?.role === "admin"
+  const [medicines, setMedicines] = useState<Medicine[]>([])
+  const [medicinesLoaded, setMedicinesLoaded] = useState(false)
+  const [readIds, setReadIds] = useState<Set<string>>(loadReadIds)
 
   useEffect(() => onCurrentUserChange(() => setUser(getCurrentUser())), [])
+
+  useEffect(() => {
+    if (isAdmin) return
+
+    let cancelled = false
+    function load() {
+      getMedicines()
+        .then((data) => {
+          if (!cancelled) {
+            setMedicines(data)
+            setMedicinesLoaded(true)
+          }
+        })
+        .catch(() => {})
+    }
+
+    load()
+    const interval = setInterval(load, NOTIFICATION_POLL_INTERVAL)
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [isAdmin])
+
+  const notifications = useMemo(
+    () => (isAdmin ? [] : buildNotifications(medicines)),
+    [isAdmin, medicines]
+  )
+
+  useEffect(() => {
+    if (!medicinesLoaded) return
+    const currentIds = new Set(notifications.map((n) => n.id))
+    setReadIds((prev) => {
+      const next = new Set([...prev].filter((id) => currentIds.has(id)))
+      if (next.size === prev.size) return prev
+      saveReadIds(next)
+      return next
+    })
+  }, [medicinesLoaded, notifications])
+
+  const unreadNotifications = notifications.filter((n) => !readIds.has(n.id))
+
+  function markAllAsRead() {
+    const allIds = new Set(notifications.map((n) => n.id))
+    setReadIds(allIds)
+    saveReadIds(allIds)
+  }
 
   function isGroupActive(items: typeof NAV_ITEMS) {
     return items.some((item) => location.pathname.startsWith(item.to))
@@ -170,6 +295,90 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
         </nav>
 
         <div className="col-start-3 flex items-center gap-2 justify-self-end">
+          {!isAdmin && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger
+                className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground"
+                aria-label="Notifications"
+              >
+                <Bell className="size-5" />
+                {unreadNotifications.length > 0 && (
+                  <span className="absolute top-1 right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+                    {unreadNotifications.length > 9 ? "9+" : unreadNotifications.length}
+                  </span>
+                )}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <div className="flex items-center justify-between px-2 py-1.5">
+                  <p className="text-sm font-semibold text-foreground">Notifications</p>
+                  {unreadNotifications.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={markAllAsRead}
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      Mark all as read
+                    </button>
+                  ) : (
+                    notifications.length > 0 && (
+                      <span className="text-xs text-muted-foreground">All read</span>
+                    )
+                  )}
+                </div>
+                <DropdownMenuSeparator />
+                {notifications.length === 0 ? (
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                    You're all caught up.
+                  </p>
+                ) : (
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.slice(0, 8).map((notification) => {
+                      const isRead = readIds.has(notification.id)
+                      return (
+                        <DropdownMenuItem
+                          key={notification.id}
+                          render={<Link to="/dashboard/inventory" />}
+                          className="items-start gap-2.5 py-2"
+                        >
+                          <notification.icon
+                            className={cn(
+                              "mt-0.5 size-4 shrink-0",
+                              notification.tone === "destructive"
+                                ? "text-destructive"
+                                : "text-amber-600 dark:text-amber-400",
+                              isRead && "opacity-50"
+                            )}
+                          />
+                          <span className="flex flex-1 flex-col">
+                            <span
+                              className={cn(
+                                "font-medium",
+                                isRead ? "text-muted-foreground" : "text-foreground"
+                              )}
+                            >
+                              {notification.name}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{notification.detail}</span>
+                          </span>
+                          {!isRead && (
+                            <span
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </DropdownMenuItem>
+                      )
+                    })}
+                  </div>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link to="/dashboard/inventory" />} className="justify-center text-primary">
+                  View inventory
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-medium text-foreground outline-none hover:bg-muted">
               <Avatar size="sm">

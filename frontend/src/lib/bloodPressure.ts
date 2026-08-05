@@ -21,7 +21,7 @@ export interface BloodPressureInput {
 }
 
 export function getBpCategory(systolic: number, diastolic: number) {
-  if (systolic >= 180 || diastolic >= 120) {
+  if (systolic > 180 || diastolic > 120) {
     return { label: "Hypertensive Crisis", className: "bg-destructive/10 text-destructive" }
   }
   if (systolic >= 140 || diastolic >= 90) {
@@ -33,7 +33,7 @@ export function getBpCategory(systolic: number, diastolic: number) {
       className: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400",
     }
   }
-  if (systolic >= 120) {
+  if (systolic >= 120 || diastolic === 80) {
     return {
       label: "Elevated",
       className: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400",
@@ -43,7 +43,7 @@ export function getBpCategory(systolic: number, diastolic: number) {
 }
 
 export function getBpAdvice(systolic: number, diastolic: number) {
-  if (systolic >= 180 || diastolic >= 120) {
+  if (systolic > 180 || diastolic > 120) {
     return "Hypertensive crisis. Have the employee rest, recheck in 5 minutes, and seek immediate medical attention if still elevated."
   }
   if (systolic >= 140 || diastolic >= 90) {
@@ -52,7 +52,7 @@ export function getBpAdvice(systolic: number, diastolic: number) {
   if (systolic >= 130 || diastolic > 80) {
     return "Stage 1 hypertension. Recheck within a week; refer to a physician if readings stay elevated."
   }
-  if (systolic >= 120) {
+  if (systolic >= 120 || diastolic === 80) {
     return "Elevated reading. Advise lifestyle changes (diet, exercise, reduced salt) and recheck at the next visit."
   }
   return "Normal reading. No follow-up needed."

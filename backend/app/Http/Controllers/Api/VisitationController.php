@@ -7,6 +7,7 @@ use App\Http\Resources\VisitationResource;
 use App\Models\Employee;
 use App\Models\Medicine;
 use App\Models\Visitation;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -58,11 +59,18 @@ class VisitationController extends Controller
                 }
 
                 $medicine->decrement('stock', $validated['quantity']);
+
+                AuditLogger::log(
+                    'dispensed',
+                    'Medicine',
+                    $medicine->id,
+                    "Dispensed {$validated['quantity']} {$medicine->unit} of \"{$medicine->name}\" for visitation ({$validated['patientName']})"
+                );
             }
 
             $employee = Employee::resolve($validated['patientName'], $validated['department']);
 
-            return Visitation::create([
+            $visitation = Visitation::create([
                 'date' => $validated['date'],
                 'time' => $validated['time'],
                 'patient_name' => $validated['patientName'],
@@ -74,6 +82,15 @@ class VisitationController extends Controller
                 'quantity' => ! empty($validated['medicineId']) ? $validated['quantity'] : null,
                 'employee_id' => $employee->id,
             ]);
+
+            AuditLogger::log(
+                'created',
+                'Visitation',
+                $visitation->id,
+                "Created visitation for \"{$validated['patientName']}\" ({$validated['department']})"
+            );
+
+            return $visitation;
         });
 
         return (new VisitationResource($visitation->load('medicine')))->response()->setStatusCode(201);
@@ -104,7 +121,15 @@ class VisitationController extends Controller
 
             if ($oldMedicineId != $newMedicineId || $oldQuantity != $newQuantity) {
                 if ($oldMedicineId) {
-                    Medicine::where('id', $oldMedicineId)->lockForUpdate()->increment('stock', $oldQuantity ?? 0);
+                    $oldMedicine = Medicine::where('id', $oldMedicineId)->lockForUpdate()->first();
+                    $oldMedicine->increment('stock', $oldQuantity ?? 0);
+
+                    AuditLogger::log(
+                        'restocked',
+                        'Medicine',
+                        $oldMedicine->id,
+                        "Restocked {$oldQuantity} {$oldMedicine->unit} of \"{$oldMedicine->name}\" (visitation #{$visitation->id} updated)"
+                    );
                 }
 
                 if ($newMedicineId) {
@@ -123,6 +148,13 @@ class VisitationController extends Controller
                     }
 
                     $medicine->decrement('stock', $newQuantity);
+
+                    AuditLogger::log(
+                        'dispensed',
+                        'Medicine',
+                        $medicine->id,
+                        "Dispensed {$newQuantity} {$medicine->unit} of \"{$medicine->name}\" for visitation #{$visitation->id}"
+                    );
                 }
             }
 
@@ -140,6 +172,13 @@ class VisitationController extends Controller
                 'quantity' => $newQuantity,
                 'employee_id' => $employee->id,
             ]);
+
+            AuditLogger::log(
+                'updated',
+                'Visitation',
+                $visitation->id,
+                "Updated visitation for \"{$validated['patientName']}\" ({$validated['department']})"
+            );
         });
 
         return new VisitationResource($visitation->load('medicine'));

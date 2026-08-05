@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -45,13 +46,30 @@ class Employee extends Model
         $employee = static::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first();
 
         if ($employee) {
-            if ($department !== null) {
+            if ($department !== null && $department !== $employee->department) {
+                $oldDepartment = $employee->department;
                 $employee->update(['department' => $department]);
+
+                AuditLogger::log(
+                    'updated',
+                    'Employee',
+                    $employee->id,
+                    "Updated employee \"{$employee->name}\" department ({$oldDepartment} \u{2192} {$department})"
+                );
             }
 
             return $employee;
         }
 
-        return static::create(['name' => $name, 'department' => $department ?? '']);
+        $employee = static::create(['name' => $name, 'department' => $department ?? '']);
+
+        AuditLogger::log(
+            'created',
+            'Employee',
+            $employee->id,
+            "Added employee \"{$employee->name}\" ({$employee->department})"
+        );
+
+        return $employee;
     }
 }

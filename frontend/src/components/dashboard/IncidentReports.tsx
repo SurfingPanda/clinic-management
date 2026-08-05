@@ -856,7 +856,7 @@ export default function IncidentReports() {
                       <img
                         src={viewingReport.nurseSignature}
                         alt={`${viewingReport.nurseName}'s signature`}
-                        className="h-14 w-auto object-contain"
+                        className="h-14 w-auto object-contain object-left mix-blend-multiply"
                       />
                       <p className="mt-1 border-t border-foreground/40 pt-1.5 text-xs text-muted-foreground">
                         Nurse Signature — {viewingReport.nurseName}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BloodPressureRecordController;
 use App\Http\Controllers\Api\ConsultationController;
@@ -45,6 +46,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/incident-reports', [IncidentReportController::class, 'index']);
         Route::post('/incident-reports', [IncidentReportController::class, 'store']);
         Route::put('/incident-reports/{incidentReport}', [IncidentReportController::class, 'update']);
+
+        Route::get('/audit-logs', [AuditLogController::class, 'index']);
     });
 
     Route::middleware('role:admin')->group(function () {

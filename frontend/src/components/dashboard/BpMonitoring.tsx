@@ -542,7 +542,7 @@ export default function BpMonitoring() {
                         <img
                           src={record.signature}
                           alt={`${record.employeeName}'s signature`}
-                          className="h-10 w-20 rounded border border-border bg-white object-contain"
+                          className="h-10 w-20 object-contain object-left mix-blend-multiply"
                         />
                       </TableCell>
                       <TableCell className="text-right">
@@ -611,7 +611,7 @@ export default function BpMonitoring() {
                     <img
                       src={viewingRecord.signature}
                       alt={`${viewingRecord.employeeName}'s signature`}
-                      className="h-14 w-auto object-contain"
+                      className="h-14 w-auto object-contain object-left mix-blend-multiply"
                     />
                     <p className="mt-1 border-t border-foreground/40 pt-1.5 text-xs text-muted-foreground">
                       Employee Signature — {viewingRecord.employeeName}

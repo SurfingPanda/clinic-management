@@ -225,7 +225,7 @@ export default function Reports() {
               .sort((a, b) => b.date.localeCompare(a.date))
               .slice(0, RECENT_LIMIT)
             const elevatedReadings = bpRecords
-              .filter((r) => r.systolic >= 130 || r.diastolic >= 80)
+              .filter((r) => r.systolic >= 130 || r.diastolic > 80)
               .slice()
               .sort((a, b) => b.date.localeCompare(a.date))
               .slice(0, RECENT_LIMIT)
@@ -377,7 +377,7 @@ export default function Reports() {
                     <Card className="ring-border/60">
                       <CardHeader>
                         <CardTitle className="text-base">Elevated Readings</CardTitle>
-                        <CardDescription>Systolic ≥ 130 or diastolic ≥ 80.</CardDescription>
+                        <CardDescription>Systolic ≥ 130 or diastolic &gt; 80.</CardDescription>
                       </CardHeader>
                       <div className="px-(--card-spacing) pb-(--card-spacing)">
                         {elevatedReadings.length === 0 ? (

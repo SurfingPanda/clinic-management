@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BloodPressureRecordResource;
 use App\Models\BloodPressureRecord;
 use App\Models\Employee;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
 class BloodPressureRecordController extends Controller
@@ -46,6 +47,13 @@ class BloodPressureRecordController extends Controller
             'employee_id' => $employee->id,
         ]);
 
+        AuditLogger::log(
+            'created',
+            'BloodPressureRecord',
+            $record->id,
+            "Recorded blood pressure {$validated['systolic']}/{$validated['diastolic']} for \"{$validated['employeeName']}\""
+        );
+
         return (new BloodPressureRecordResource($record))->response()->setStatusCode(201);
     }
 
@@ -74,6 +82,13 @@ class BloodPressureRecordController extends Controller
             'signature' => $validated['signature'],
             'employee_id' => $employee->id,
         ]);
+
+        AuditLogger::log(
+            'updated',
+            'BloodPressureRecord',
+            $bloodPressureRecord->id,
+            "Updated blood pressure {$validated['systolic']}/{$validated['diastolic']} for \"{$validated['employeeName']}\""
+        );
 
         return new BloodPressureRecordResource($bloodPressureRecord);
     }

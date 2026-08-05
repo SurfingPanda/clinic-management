@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ConsultationResource;
 use App\Models\Consultation;
 use App\Models\Employee;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
 class ConsultationController extends Controller
@@ -31,6 +32,13 @@ class ConsultationController extends Controller
 
         $consultation = Consultation::create($this->attributes($validated, $employee->id));
 
+        AuditLogger::log(
+            'created',
+            'Consultation',
+            $consultation->id,
+            "Created consultation for \"{$validated['employeeName']}\" ({$validated['department']})"
+        );
+
         return (new ConsultationResource($consultation))->response()->setStatusCode(201);
     }
 
@@ -44,6 +52,13 @@ class ConsultationController extends Controller
         $employee = Employee::resolve($validated['employeeName'], $validated['department']);
 
         $consultation->update($this->attributes($validated, $employee->id));
+
+        AuditLogger::log(
+            'updated',
+            'Consultation',
+            $consultation->id,
+            "Updated consultation for \"{$validated['employeeName']}\" ({$validated['department']})"
+        );
 
         return new ConsultationResource($consultation);
     }

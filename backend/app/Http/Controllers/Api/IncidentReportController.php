@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\IncidentReportResource;
 use App\Models\Employee;
 use App\Models\IncidentReport;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
 class IncidentReportController extends Controller
@@ -31,6 +32,13 @@ class IncidentReportController extends Controller
 
         $report = IncidentReport::create($this->attributes($validated, $employee->id));
 
+        AuditLogger::log(
+            'created',
+            'IncidentReport',
+            $report->id,
+            "Filed incident report for \"{$validated['employeeName']}\" ({$validated['natureOfInjury']})"
+        );
+
         return (new IncidentReportResource($report))->response()->setStatusCode(201);
     }
 
@@ -44,6 +52,13 @@ class IncidentReportController extends Controller
         $employee = Employee::resolve($validated['employeeName']);
 
         $incidentReport->update($this->attributes($validated, $employee->id));
+
+        AuditLogger::log(
+            'updated',
+            'IncidentReport',
+            $incidentReport->id,
+            "Updated incident report for \"{$validated['employeeName']}\" ({$validated['natureOfInjury']})"
+        );
 
         return new IncidentReportResource($incidentReport);
     }

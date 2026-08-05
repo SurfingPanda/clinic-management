@@ -6,14 +6,12 @@ import {
   Activity,
   Package,
   TriangleAlert,
-  HeartPulse,
   Plus,
   FileWarning,
   ChevronDown,
   Stethoscope,
 } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -31,7 +29,7 @@ import {
 } from "@/components/ui/table"
 import { getDashboard, type DashboardData } from "@/lib/dashboard"
 import { getCurrentUser } from "@/lib/auth"
-import { getBpCategory, getBloodPressureRecords, type BloodPressureRecord } from "@/lib/bloodPressure"
+import { getBloodPressureRecords, type BloodPressureRecord } from "@/lib/bloodPressure"
 import { getVisitations, type VisitationRecord } from "@/lib/visitations"
 import { getMedicines, type Medicine } from "@/lib/medicines"
 import {
@@ -197,74 +195,39 @@ export default function DashboardHome() {
               </Link>
             </div>
 
-            {(data.reorderItems.length > 0 || data.recentBpAlerts.length > 0) && (
-              <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
-                {data.reorderItems.length > 0 && (
-                  <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <TriangleAlert className="size-4.5 shrink-0 text-destructive" />
-                        <p className="font-heading text-sm font-semibold text-foreground">
-                          Medicines to reorder
-                        </p>
-                      </div>
-                      <Link
-                        to="/dashboard/inventory"
-                        className="text-xs font-medium text-primary hover:underline"
-                      >
-                        View inventory
-                      </Link>
+            {data.reorderItems.length > 0 && (
+              <div className="mt-6">
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <TriangleAlert className="size-4.5 shrink-0 text-destructive" />
+                      <p className="font-heading text-sm font-semibold text-foreground">
+                        Medicines to reorder
+                      </p>
                     </div>
-                    <ul className="mt-3 space-y-1.5">
-                      {data.reorderItems.map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex items-center justify-between text-sm text-muted-foreground"
-                        >
-                          <span className="text-foreground">{item.name}</span>
-                          <span>
-                            {item.daysRemaining === 0
-                              ? "Out of supply"
-                              : `~${item.daysRemaining} day${item.daysRemaining === 1 ? "" : "s"} left`}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    <Link
+                      to="/dashboard/inventory"
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      View inventory
+                    </Link>
                   </div>
-                )}
-
-                {data.recentBpAlerts.length > 0 && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <HeartPulse className="size-4.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <p className="font-heading text-sm font-semibold text-foreground">
-                          Elevated BP readings
-                        </p>
-                      </div>
-                      <Link
-                        to="/dashboard/bp-monitoring"
-                        className="text-xs font-medium text-primary hover:underline"
+                  <ul className="mt-3 space-y-1.5">
+                    {data.reorderItems.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between text-sm text-muted-foreground"
                       >
-                        View all
-                      </Link>
-                    </div>
-                    <ul className="mt-3 space-y-1.5">
-                      {data.recentBpAlerts.map((alert) => {
-                        const category = getBpCategory(alert.systolic, alert.diastolic)
-                        return (
-                          <li key={alert.id} className="flex items-center justify-between text-sm">
-                            <span className="text-foreground">{alert.employeeName}</span>
-                            <span className="flex items-center gap-2 text-muted-foreground">
-                              {alert.systolic}/{alert.diastolic}
-                              <Badge className={category.className}>{category.label}</Badge>
-                            </span>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                )}
+                        <span className="text-foreground">{item.name}</span>
+                        <span>
+                          {item.daysRemaining === 0
+                            ? "Out of supply"
+                            : `~${item.daysRemaining} day${item.daysRemaining === 1 ? "" : "s"} left`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
 

@@ -13,6 +13,7 @@ import BpMonitoring from "@/components/dashboard/BpMonitoring"
 import IncidentReports from "@/components/dashboard/IncidentReports"
 import Inventory from "@/components/dashboard/Inventory"
 import Reports from "@/components/dashboard/Reports"
+import AuditLogs from "@/components/dashboard/AuditLogs"
 import ManageUsers from "@/components/dashboard/ManageUsers"
 import AccountSettings from "@/components/dashboard/AccountSettings"
 import ComingSoon from "@/components/dashboard/ComingSoon"
@@ -42,7 +43,7 @@ function App() {
           <Route path="incident-reports" element={<IncidentReports />} />
           <Route path="inventory" element={<Inventory />} />
           <Route path="reports" element={<Reports />} />
-          <Route path="audit-logs" element={<ComingSoon title="Audit Logs" />} />
+          <Route path="audit-logs" element={<AuditLogs />} />
         </Route>
 
         <Route element={<RequireRole role="admin" redirectTo="/dashboard" />}>

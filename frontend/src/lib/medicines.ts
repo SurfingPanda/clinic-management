@@ -1,5 +1,7 @@
 import { API_URL, authHeaders, parseJsonError } from "@/lib/api"
 
+export const LOW_STOCK_THRESHOLD = 10
+
 export type MedicineStatus = "active" | "inactive"
 
 export interface Medicine {

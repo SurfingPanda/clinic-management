@@ -11,6 +11,8 @@ import {
   PackageX,
   Clock,
   CalendarX,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
@@ -47,12 +49,13 @@ import {
   deleteMedicine,
   getMedicines,
   updateMedicine,
+  LOW_STOCK_THRESHOLD,
   type Medicine,
   type MedicineInput,
 } from "@/lib/medicines"
 import { cn } from "@/lib/utils"
 
-const LOW_STOCK_THRESHOLD = 10
+const ITEMS_PER_PAGE = 7
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
@@ -158,6 +161,7 @@ export default function Inventory() {
   const [insightFilter, setInsightFilter] = useState<"all" | "restock" | "expiring" | "expired">(
     "all"
   )
+  const [currentPage, setCurrentPage] = useState(1)
   const hasFilters =
     search.trim() !== "" || dateFrom !== "" || dateTo !== "" || insightFilter !== "all"
 
@@ -191,6 +195,20 @@ export default function Inventory() {
     if (insightFilter === "expired" && !medicine.isExpired) return false
     return true
   })
+
+  const totalPages = Math.max(1, Math.ceil(filteredMedicines.length / ITEMS_PER_PAGE))
+  const paginatedMedicines = filteredMedicines.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, dateFrom, dateTo, insightFilter])
+
+  useEffect(() => {
+    setCurrentPage((prev) => Math.min(prev, totalPages))
+  }, [totalPages])
 
   function loadMedicines() {
     setLoading(true)
@@ -689,7 +707,7 @@ export default function Inventory() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredMedicines.map((medicine) => (
+                {paginatedMedicines.map((medicine) => (
                   <TableRow key={medicine.id}>
                     <TableCell className="font-medium text-foreground">{medicine.name}</TableCell>
                     <TableCell className="capitalize">{medicine.unit}</TableCell>
@@ -757,6 +775,36 @@ export default function Inventory() {
                 ))}
               </TableBody>
             </Table>
+          </div>
+        )}
+
+        {!loading && !loadError && filteredMedicines.length > 0 && totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                <ChevronLeft />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         )}
       </div>
