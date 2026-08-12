@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { MapPin, Phone, Mail, Clock } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 
@@ -30,16 +31,27 @@ export default function Footer() {
           <div>
             <h3 className="text-sm font-semibold text-foreground">Quick Links</h3>
             <ul className="mt-4 space-y-2.5">
-              {QUICK_LINKS.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
+              {QUICK_LINKS.map((link) =>
+                link.href.startsWith("/") ? (
+                  <li key={link.href}>
+                    <Link
+                      to={link.href}
+                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                )
+              )}
             </ul>
           </div>
 

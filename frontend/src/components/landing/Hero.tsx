@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { ShieldCheck, Activity, FileCheck2, ArrowRight, LayoutGrid } from "lucide-react"
 import DashboardPreview from "@/components/landing/DashboardPreview"
 import Reveal from "@/components/landing/Reveal"
@@ -51,13 +52,13 @@ export default function Hero() {
 
             <Reveal delay={120}>
               <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-                <a
-                  href="/login"
+                <Link
+                  to="/login"
                   className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-blue-600/20 transition-transform hover:-translate-y-0.5"
                 >
                   Nurse Login
                   <ArrowRight className="size-4" />
-                </a>
+                </Link>
                 <a
                   href="#modules"
                   className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
