@@ -8,6 +8,7 @@ export type AuditLogModule =
   | "Consultation"
   | "BloodPressureRecord"
   | "IncidentReport"
+  | "Absence"
   | "Medicine"
 
 export interface AuditLogRecord {

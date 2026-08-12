@@ -20,6 +20,7 @@ import {
   PackageX,
   Clock,
   CalendarX,
+  UserX,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -128,6 +129,7 @@ const certificatesItem = {
   end: false,
 }
 const incidentsItem = { label: "Incident Reports", to: "/dashboard/incident-reports", icon: FileWarning, end: false }
+const absenteeismItem = { label: "Absenteeism", to: "/dashboard/absenteeism", icon: UserX, end: false }
 const inventoryItem = { label: "Inventory", to: "/dashboard/inventory", icon: Package, end: false }
 const reportsItem = { label: "Reports", to: "/dashboard/reports", icon: BarChart3, end: false }
 const auditItem = { label: "Audit Logs", to: "/dashboard/audit-logs", icon: History, end: false }
@@ -142,6 +144,7 @@ export const NAV_ITEMS = [
   bpItem,
   certificatesItem,
   incidentsItem,
+  absenteeismItem,
   inventoryItem,
   reportsItem,
   auditItem,
@@ -152,7 +155,7 @@ const NAV_GROUPS = [
   {
     label: "Clinic Operations",
     icon: Stethoscope,
-    items: [visitationItem, consultationItem, bpItem, certificatesItem, incidentsItem],
+    items: [visitationItem, consultationItem, bpItem, certificatesItem, incidentsItem, absenteeismItem],
   },
   {
     label: "Management",

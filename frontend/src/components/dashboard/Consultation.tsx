@@ -1,6 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { Plus, TriangleAlert, Search, X, Eye, Pencil, FileDown } from "lucide-react"
+import {
+  Plus,
+  TriangleAlert,
+  Search,
+  X,
+  Eye,
+  Pencil,
+  FileDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,6 +41,8 @@ import {
   type ConsultationInput,
 } from "@/lib/consultations"
 import { getEmployees, type Employee } from "@/lib/employees"
+
+const ITEMS_PER_PAGE = 10
 
 type FormState = ConsultationInput
 
@@ -124,6 +136,7 @@ export default function Consultation() {
   const [search, setSearch] = useState("")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
   const hasFilters = search.trim() !== "" || dateFrom !== "" || dateTo !== ""
 
   function clearFilters() {
@@ -143,6 +156,20 @@ export default function Consultation() {
     if (dateTo && consultation.date > dateTo) return false
     return true
   })
+
+  const totalPages = Math.max(1, Math.ceil(filteredConsultations.length / ITEMS_PER_PAGE))
+  const paginatedConsultations = filteredConsultations.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, dateFrom, dateTo])
+
+  useEffect(() => {
+    setCurrentPage((prev) => Math.min(prev, totalPages))
+  }, [totalPages])
 
   function loadConsultations() {
     setLoading(true)
@@ -528,7 +555,7 @@ export default function Consultation() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredConsultations.map((consultation) => (
+                {paginatedConsultations.map((consultation) => (
                   <TableRow key={consultation.id}>
                     <TableCell className="whitespace-nowrap">
                       {formatDate(consultation.date)}
@@ -578,6 +605,36 @@ export default function Consultation() {
                 ))}
               </TableBody>
             </Table>
+          </div>
+        )}
+
+        {!loading && !loadError && filteredConsultations.length > 0 && totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                <ChevronLeft />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         )}
       </div>

@@ -15,6 +15,7 @@ import {
   History,
   ClipboardList,
   CalendarClock,
+  CalendarX,
   type LucideIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -24,6 +25,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { getEmployee, type EmployeeDetail as EmployeeDetailData } from "@/lib/employees"
 import { getBpCategory } from "@/lib/bloodPressure"
+import { ABSENCE_TYPE_LABELS, ABSENCE_STATUS_LABELS, ABSENCE_STATUS_BADGE_CLASS } from "@/lib/absences"
 
 const PAGE_SIZE = 8
 
@@ -60,7 +62,7 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again."
 }
 
-type Tab = "visitation" | "consultation" | "bp" | "incident"
+type Tab = "visitation" | "consultation" | "bp" | "incident" | "absence"
 
 const TAB_CONFIG: Record<
   Tab,
@@ -110,9 +112,18 @@ const TAB_CONFIG: Record<
     accentClass: "border-l-destructive",
     badgeClass: "bg-destructive/10 text-destructive",
   },
+  absence: {
+    label: "Absences",
+    icon: CalendarX,
+    activeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    iconChipClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    dotClass: "border-amber-500",
+    accentClass: "border-l-amber-500",
+    badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
 }
 
-const TAB_ORDER: Tab[] = ["visitation", "consultation", "bp", "incident"]
+const TAB_ORDER: Tab[] = ["visitation", "consultation", "bp", "incident", "absence"]
 
 export default function EmployeeDetail() {
   const { id } = useParams<{ id: string }>()
@@ -159,6 +170,7 @@ export default function EmployeeDetail() {
   const incidentReports = data
     ? [...data.incidentReports].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
     : []
+  const absences = data ? [...data.absences].sort((a, b) => b.date.localeCompare(a.date)) : []
   const totalRecords =
     visitations.length + consultations.length + bpRecords.length + incidentReports.length
 
@@ -167,6 +179,7 @@ export default function EmployeeDetail() {
     consultation: consultations.length,
     bp: bpRecords.length,
     incident: incidentReports.length,
+    absence: absences.length,
   }
 
   const lastVisitDate = [
@@ -186,7 +199,9 @@ export default function EmployeeDetail() {
         ? consultations
         : tab === "bp"
           ? bpRecords
-          : incidentReports
+          : tab === "incident"
+            ? incidentReports
+            : absences
   const filteredList = activeList.filter((entry) => {
     if (dateFrom && entry.date < dateFrom) return false
     if (dateTo && entry.date > dateTo) return false
@@ -384,10 +399,12 @@ export default function EmployeeDetail() {
                                 />
                               ) : tab === "bp" ? (
                                 <BpCard entry={entry as EmployeeDetailData["bpRecords"][number]} />
-                              ) : (
+                              ) : tab === "incident" ? (
                                 <IncidentCard
                                   entry={entry as EmployeeDetailData["incidentReports"][number]}
                                 />
+                              ) : (
+                                <AbsenceCard entry={entry as EmployeeDetailData["absences"][number]} />
                               )}
                             </div>
                           </div>
@@ -640,6 +657,45 @@ function IncidentCard({ entry }: { entry: EmployeeDetailData["incidentReports"][
           <p>
             <span className="font-medium text-foreground">Attending nurse: </span>
             <span className="text-muted-foreground">{entry.nurseName}</span>
+          </p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function AbsenceCard({ entry }: { entry: EmployeeDetailData["absences"][number] }) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Badge className={TAB_CONFIG.absence.badgeClass}>{ABSENCE_TYPE_LABELS[entry.type]}</Badge>
+        <span className="text-sm text-muted-foreground">
+          {entry.date === entry.dateTo
+            ? formatDate(entry.date)
+            : `${formatDate(entry.date)} – ${formatDate(entry.dateTo)}`}
+        </span>
+      </div>
+
+      <div className="mt-3 space-y-1.5 text-sm">
+        <div className="flex gap-2">
+          <MessageCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <p>
+            <span className="font-medium text-foreground">Reason: </span>
+            <span className="text-muted-foreground">{entry.reason}</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <ClipboardCheck className="size-4 shrink-0 text-muted-foreground" />
+          <span className="font-medium text-foreground">Status:</span>
+          <Badge className={ABSENCE_STATUS_BADGE_CLASS[entry.status]}>
+            {ABSENCE_STATUS_LABELS[entry.status]}
+          </Badge>
+        </div>
+        <div className="flex gap-2">
+          <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <p>
+            <span className="font-medium text-foreground">Documented by: </span>
+            <span className="text-muted-foreground">{entry.documentedBy}</span>
           </p>
         </div>
       </div>

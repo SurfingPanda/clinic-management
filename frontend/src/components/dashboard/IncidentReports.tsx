@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { Plus, TriangleAlert, Search, X, Eye, Printer, Pencil } from "lucide-react"
+import {
+  Plus,
+  TriangleAlert,
+  Search,
+  X,
+  Eye,
+  Printer,
+  Pencil,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -39,6 +49,8 @@ import {
 } from "@/lib/incidentReports"
 import { getEmployees, type Employee } from "@/lib/employees"
 import { cn } from "@/lib/utils"
+
+const ITEMS_PER_PAGE = 10
 
 const GENDER_OPTIONS = [
   { value: "male", label: "Male" },
@@ -305,6 +317,7 @@ export default function IncidentReports() {
   const [search, setSearch] = useState("")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
   const hasFilters = search.trim() !== "" || dateFrom !== "" || dateTo !== ""
 
   const [viewingReport, setViewingReport] = useState<IncidentReport | null>(null)
@@ -326,6 +339,20 @@ export default function IncidentReports() {
     if (dateTo && report.accidentDate > dateTo) return false
     return true
   })
+
+  const totalPages = Math.max(1, Math.ceil(filteredReports.length / ITEMS_PER_PAGE))
+  const paginatedReports = filteredReports.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, dateFrom, dateTo])
+
+  useEffect(() => {
+    setCurrentPage((prev) => Math.min(prev, totalPages))
+  }, [totalPages])
 
   function loadReports() {
     setLoading(true)
@@ -731,7 +758,7 @@ export default function IncidentReports() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredReports.map((report) => (
+                {paginatedReports.map((report) => (
                   <TableRow key={report.id}>
                     <TableCell className="whitespace-nowrap">
                       {formatDate(report.accidentDate)}
@@ -786,6 +813,36 @@ export default function IncidentReports() {
                 ))}
               </TableBody>
             </Table>
+          </div>
+        )}
+
+        {!loading && !loadError && filteredReports.length > 0 && totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                <ChevronLeft />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         )}
       </div>

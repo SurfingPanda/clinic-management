@@ -33,6 +33,11 @@ class Employee extends Model
         return $this->hasMany(Consultation::class);
     }
 
+    public function absences(): HasMany
+    {
+        return $this->hasMany(Absence::class);
+    }
+
     /**
      * Find an employee by name (case-insensitive, trimmed) or create one.
      * Updates the department to the latest value when one is provided;

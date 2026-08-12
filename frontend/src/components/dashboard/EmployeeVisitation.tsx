@@ -1,6 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { Plus, TriangleAlert, Search, X, Eye, Pencil, FileDown, Lightbulb } from "lucide-react"
+import {
+  Plus,
+  TriangleAlert,
+  Search,
+  X,
+  Eye,
+  Pencil,
+  FileDown,
+  Lightbulb,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -42,6 +53,7 @@ import { getEmployees, type Employee } from "@/lib/employees"
 import { findSuggestedMedicine, getComplaintSuggestion } from "@/lib/complaintSuggestions"
 
 const NO_MEDICINE = "none"
+const ITEMS_PER_PAGE = 10
 
 type FormState = Omit<VisitationInput, "medicineId" | "quantity"> & {
   medicineId: string
@@ -139,6 +151,7 @@ export default function EmployeeVisitation() {
   const [search, setSearch] = useState("")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
   const hasFilters = search.trim() !== "" || dateFrom !== "" || dateTo !== ""
 
   function clearFilters() {
@@ -155,6 +168,20 @@ export default function EmployeeVisitation() {
     if (dateTo && record.date > dateTo) return false
     return true
   })
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / ITEMS_PER_PAGE))
+  const paginatedRecords = filteredRecords.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, dateFrom, dateTo])
+
+  useEffect(() => {
+    setCurrentPage((prev) => Math.min(prev, totalPages))
+  }, [totalPages])
 
   function loadRecords() {
     setLoading(true)
@@ -623,7 +650,7 @@ export default function EmployeeVisitation() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRecords.map((record) => (
+                {paginatedRecords.map((record) => (
                   <TableRow key={record.id}>
                     <TableCell className="whitespace-nowrap">{formatDate(record.date)}</TableCell>
                     <TableCell className="whitespace-nowrap">{formatTime(record.time)}</TableCell>
@@ -674,6 +701,36 @@ export default function EmployeeVisitation() {
                 ))}
               </TableBody>
             </Table>
+          </div>
+        )}
+
+        {!loading && !loadError && filteredRecords.length > 0 && totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                <ChevronLeft />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         )}
       </div>

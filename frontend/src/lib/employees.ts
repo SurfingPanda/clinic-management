@@ -1,4 +1,5 @@
 import { API_URL, authHeaders, parseJsonError } from "@/lib/api"
+import type { AbsenceType, AbsenceStatus } from "@/lib/absences"
 
 export interface Employee {
   id: number
@@ -50,6 +51,16 @@ export interface EmployeeConsultationEntry {
   nurseName: string
 }
 
+export interface EmployeeAbsenceEntry {
+  id: number
+  date: string
+  dateTo: string
+  type: AbsenceType
+  reason: string
+  status: AbsenceStatus
+  documentedBy: string
+}
+
 export interface EmployeeDetail {
   employee: {
     id: number
@@ -60,6 +71,7 @@ export interface EmployeeDetail {
   bpRecords: EmployeeBpEntry[]
   incidentReports: EmployeeIncidentEntry[]
   consultations: EmployeeConsultationEntry[]
+  absences: EmployeeAbsenceEntry[]
 }
 
 export async function getEmployees(): Promise<Employee[]> {

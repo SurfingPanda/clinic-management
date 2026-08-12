@@ -11,6 +11,7 @@ import EmployeeVisitation from "@/components/dashboard/EmployeeVisitation"
 import Consultation from "@/components/dashboard/Consultation"
 import BpMonitoring from "@/components/dashboard/BpMonitoring"
 import IncidentReports from "@/components/dashboard/IncidentReports"
+import Absenteeism from "@/components/dashboard/Absenteeism"
 import Inventory from "@/components/dashboard/Inventory"
 import Reports from "@/components/dashboard/Reports"
 import AuditLogs from "@/components/dashboard/AuditLogs"
@@ -41,6 +42,7 @@ function App() {
           <Route path="bp-monitoring" element={<BpMonitoring />} />
           <Route path="medical-certificates" element={<ComingSoon title="Medical Certificates" />} />
           <Route path="incident-reports" element={<IncidentReports />} />
+          <Route path="absenteeism" element={<Absenteeism />} />
           <Route path="inventory" element={<Inventory />} />
           <Route path="reports" element={<Reports />} />
           <Route path="audit-logs" element={<AuditLogs />} />

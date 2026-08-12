@@ -14,6 +14,19 @@ export const CHART_INK = {
 export const SEQUENTIAL_BLUE = "#2a78d6"
 export const SEQUENTIAL_BLUE_FILL = "rgba(42, 120, 214, 0.1)"
 
+// Fixed hue order — assign in sequence (slot 1, 2, 3…), never cycle or
+// reorder per chart. Only the leading N slots are ever taken as a group.
+export const CATEGORICAL = [
+  "#2a78d6", // 1 blue
+  "#eb6834", // 2 orange
+  "#1baf7a", // 3 aqua
+  "#eda100", // 4 yellow
+  "#e87ba4", // 5 magenta
+  "#008300", // 6 green
+  "#4a3aa7", // 7 violet
+  "#e34948", // 8 red
+]
+
 export const STATUS = {
   good: "#0ca30c",
   warning: "#fab219",

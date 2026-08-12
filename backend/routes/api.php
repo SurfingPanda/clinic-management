@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AbsenceController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BloodPressureRecordController;
@@ -46,6 +47,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/incident-reports', [IncidentReportController::class, 'index']);
         Route::post('/incident-reports', [IncidentReportController::class, 'store']);
         Route::put('/incident-reports/{incidentReport}', [IncidentReportController::class, 'update']);
+
+        Route::get('/absences', [AbsenceController::class, 'index']);
+        Route::post('/absences', [AbsenceController::class, 'store']);
+        Route::put('/absences/{absence}', [AbsenceController::class, 'update']);
+        Route::patch('/absences/{absence}/status', [AbsenceController::class, 'updateStatus']);
 
         Route::get('/audit-logs', [AuditLogController::class, 'index']);
     });

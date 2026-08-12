@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Absence;
 use App\Models\BloodPressureRecord;
 use App\Models\Consultation;
 use App\Models\Employee;
@@ -88,6 +89,9 @@ class EmployeeController extends Controller
         $consultations = Consultation::where('employee_id', $employee->id)
             ->latest('date')->latest('id')->get();
 
+        $absences = Absence::where('employee_id', $employee->id)
+            ->latest('date_from')->latest('id')->get();
+
         return response()->json([
             'employee' => [
                 'id' => $employee->id,
@@ -131,6 +135,15 @@ class EmployeeController extends Controller
                 'treatmentPlan' => $consultation->treatment_plan,
                 'followUpDate' => $consultation->follow_up_date,
                 'nurseName' => $consultation->nurse_name,
+            ]),
+            'absences' => $absences->map(fn (Absence $absence) => [
+                'id' => $absence->id,
+                'date' => $absence->date_from,
+                'dateTo' => $absence->date_to,
+                'type' => $absence->type,
+                'reason' => $absence->reason,
+                'status' => $absence->status,
+                'documentedBy' => $absence->documented_by,
             ]),
         ]);
     }

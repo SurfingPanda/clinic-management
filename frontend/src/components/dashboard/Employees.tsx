@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, TriangleAlert, X } from "lucide-react"
+import { Search, TriangleAlert, X, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -22,6 +22,7 @@ import {
 import { getEmployees, type Employee } from "@/lib/employees"
 
 const ALL_DEPARTMENTS = "all"
+const ITEMS_PER_PAGE = 10
 
 function formatDate(date: string | null) {
   if (!date) return "—"
@@ -45,6 +46,7 @@ export default function Employees() {
   const [department, setDepartment] = useState(ALL_DEPARTMENTS)
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
   const hasFilters =
     search.trim() !== "" || department !== ALL_DEPARTMENTS || dateFrom !== "" || dateTo !== ""
 
@@ -88,6 +90,20 @@ export default function Employees() {
     if (dateTo && (!employee.lastVisitDate || employee.lastVisitDate > dateTo)) return false
     return true
   })
+
+  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE))
+  const paginatedEmployees = filteredEmployees.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, department, dateFrom, dateTo])
+
+  useEffect(() => {
+    setCurrentPage((prev) => Math.min(prev, totalPages))
+  }, [totalPages])
 
   return (
     <div>
@@ -217,7 +233,7 @@ export default function Employees() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredEmployees.map((employee) => (
+                {paginatedEmployees.map((employee) => (
                   <TableRow
                     key={employee.id}
                     className="cursor-pointer"
@@ -233,6 +249,36 @@ export default function Employees() {
                 ))}
               </TableBody>
             </Table>
+          </div>
+        )}
+
+        {!loading && !loadError && filteredEmployees.length > 0 && totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                <ChevronLeft />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         )}
       </div>

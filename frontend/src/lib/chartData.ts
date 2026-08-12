@@ -2,7 +2,24 @@ import { getBpCategory, type BloodPressureRecord } from "@/lib/bloodPressure"
 import type { VisitationRecord } from "@/lib/visitations"
 import type { Medicine } from "@/lib/medicines"
 import type { IncidentReport } from "@/lib/incidentReports"
-import { STATUS, SEQUENTIAL_BLUE } from "@/lib/chartTheme"
+import { ABSENCE_TYPE_LABELS, type Absence, type AbsenceType } from "@/lib/absences"
+import { STATUS, SEQUENTIAL_BLUE, CATEGORICAL } from "@/lib/chartTheme"
+
+// Fixed slot order — identity color per type never changes, regardless of
+// which types are present or how many records each has.
+const ABSENCE_TYPE_ORDER: AbsenceType[] = [
+  "sick",
+  "vacation",
+  "emergency",
+  "bereavement",
+  "maternity_paternity",
+  "unauthorized",
+  "other",
+]
+
+export const ABSENCE_TYPE_COLORS: Record<AbsenceType, string> = Object.fromEntries(
+  ABSENCE_TYPE_ORDER.map((type, slot) => [type, CATEGORICAL[slot]])
+) as Record<AbsenceType, string>
 
 export const BP_CATEGORY_ORDER = ["Normal", "Elevated", "High (Stage 1)", "High (Stage 2)", "Hypertensive Crisis"]
 export const BP_CATEGORY_COLORS = [STATUS.good, STATUS.warning, STATUS.warning, STATUS.serious, STATUS.critical]
@@ -112,6 +129,30 @@ export function formatMonthLabel(monthKey: string) {
     month: "long",
     year: "numeric",
   })
+}
+
+export function buildAbsenceTypeBreakdown(records: Absence[]) {
+  const counts = new Map<AbsenceType, number>()
+  for (const record of records) {
+    counts.set(record.type, (counts.get(record.type) ?? 0) + 1)
+  }
+
+  const total = records.length
+
+  return {
+    total,
+    segments: ABSENCE_TYPE_ORDER.map((type) => ({
+      type,
+      label: ABSENCE_TYPE_LABELS[type],
+      count: counts.get(type) ?? 0,
+      color: ABSENCE_TYPE_COLORS[type],
+    }))
+      .filter((segment) => segment.count > 0)
+      .map((segment) => ({
+        ...segment,
+        percent: total > 0 ? (segment.count / total) * 100 : 0,
+      })),
+  }
 }
 
 export function buildBodyPartCounts(reports: IncidentReport[], limit = 6) {

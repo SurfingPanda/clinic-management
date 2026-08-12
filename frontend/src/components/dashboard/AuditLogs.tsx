@@ -55,6 +55,7 @@ const MODULE_LABELS: Record<AuditLogModule, string> = {
   Consultation: "Consultation",
   BloodPressureRecord: "BP Record",
   IncidentReport: "Incident Report",
+  Absence: "Absence",
   Medicine: "Medicine",
 }
 

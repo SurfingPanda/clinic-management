@@ -1,5 +1,13 @@
  import { useEffect, useState, type FormEvent } from "react"
-import { UserPlus, KeyRound, Ban, CircleCheck, TriangleAlert } from "lucide-react"
+import {
+  UserPlus,
+  KeyRound,
+  Ban,
+  CircleCheck,
+  TriangleAlert,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -39,6 +47,7 @@ const ROLE_OPTIONS = [
 ] as const
 
 const EMPTY_ADD_FORM = { name: "", email: "", password: "", role: "staff" as UserRole }
+const ITEMS_PER_PAGE = 10
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again."
@@ -76,6 +85,17 @@ export default function ManageUsers() {
 
   const [statusError, setStatusError] = useState("")
   const [statusBusyId, setStatusBusyId] = useState<number | null>(null)
+
+  const [currentPage, setCurrentPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(users.length / ITEMS_PER_PAGE))
+  const paginatedUsers = users.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setCurrentPage((prev) => Math.min(prev, totalPages))
+  }, [totalPages])
 
   function load() {
     setLoading(true)
@@ -341,7 +361,7 @@ export default function ManageUsers() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => {
+                {paginatedUsers.map((user) => {
                   const isSelf = user.id === currentUser?.id
                   return (
                     <TableRow key={user.id}>
@@ -407,6 +427,36 @@ export default function ManageUsers() {
                 })}
               </TableBody>
             </Table>
+          </div>
+        )}
+
+        {!loading && !loadError && users.length > 0 && totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                <ChevronLeft />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                Next
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         )}
       </div>
