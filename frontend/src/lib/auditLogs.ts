@@ -10,6 +10,7 @@ export type AuditLogModule =
   | "IncidentReport"
   | "Absence"
   | "Medicine"
+  | "CalendarEvent"
 
 export interface AuditLogRecord {
   id: number

@@ -20,6 +20,7 @@ import {
   PackageX,
   Clock,
   CalendarX,
+  CalendarDays,
   UserX,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -133,6 +134,7 @@ const absenteeismItem = { label: "Absenteeism", to: "/dashboard/absenteeism", ic
 const inventoryItem = { label: "Inventory", to: "/dashboard/inventory", icon: Package, end: false }
 const reportsItem = { label: "Reports", to: "/dashboard/reports", icon: BarChart3, end: false }
 const auditItem = { label: "Audit Logs", to: "/dashboard/audit-logs", icon: History, end: false }
+const calendarItem = { label: "Calendar", to: "/dashboard/calendar", icon: CalendarDays, end: false }
 const settingsItem = { label: "Settings", to: "/dashboard/settings", icon: Settings, end: false }
 const usersItem = { label: "Manage Users", to: "/dashboard/users", icon: UserCog, end: false }
 
@@ -148,6 +150,7 @@ export const NAV_ITEMS = [
   inventoryItem,
   reportsItem,
   auditItem,
+  calendarItem,
   settingsItem,
 ]
 
@@ -171,9 +174,20 @@ const NAV_GROUPS = [
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-    isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+    "flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-all duration-200",
+    isActive
+      ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-sm shadow-blue-600/25"
+      : "text-muted-foreground hover:bg-muted hover:text-foreground"
   )
+
+function navGroupTriggerClass(active: boolean) {
+  return cn(
+    "group flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium outline-none transition-all duration-200",
+    active
+      ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-sm shadow-blue-600/25"
+      : "text-muted-foreground hover:bg-muted hover:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground"
+  )
+}
 
 function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/)
@@ -243,9 +257,16 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
-      <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-1 px-4 sm:px-6">
-        <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 justify-self-start">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md supports-backdrop-filter:bg-background/70">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-blue-600/50 via-violet-600/50 to-transparent"
+      />
+      <div className="relative grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-1 px-4 sm:px-6">
+        <Link
+          to="/dashboard"
+          className="flex shrink-0 items-center gap-2.5 justify-self-start transition-opacity hover:opacity-80"
+        >
           <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-8 w-auto" />
           <span className="hidden h-6 w-px bg-border sm:block" />
           <span className="hidden font-heading text-lg font-bold tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent sm:inline">
@@ -270,17 +291,10 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
                 const active = isGroupActive(group.items)
                 return (
                   <DropdownMenu key={group.label} modal={false}>
-                    <DropdownMenuTrigger
-                      className={cn(
-                        "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors data-popup-open:bg-muted",
-                        active
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      )}
-                    >
+                    <DropdownMenuTrigger className={navGroupTriggerClass(active)}>
                       <group.icon className="size-4" />
                       {group.label}
-                      <ChevronDown className="size-3.5" />
+                      <ChevronDown className="size-3.5 transition-transform duration-200 group-data-popup-open:rotate-180" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {group.items.map((item) => (
@@ -293,6 +307,11 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
                   </DropdownMenu>
                 )
               })}
+
+              <NavLink to={calendarItem.to} end={calendarItem.end} className={navLinkClass}>
+                <CalendarDays className="size-4" />
+                Calendar
+              </NavLink>
             </>
           )}
         </nav>
@@ -301,12 +320,12 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
           {!isAdmin && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger
-                className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground"
+                className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none transition-all duration-200 hover:bg-muted hover:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground"
                 aria-label="Notifications"
               >
                 <Bell className="size-5" />
                 {unreadNotifications.length > 0 && (
-                  <span className="absolute top-1 right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+                  <span className="absolute top-1 right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground ring-2 ring-background">
                     {unreadNotifications.length > 9 ? "9+" : unreadNotifications.length}
                   </span>
                 )}
@@ -383,14 +402,16 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
           )}
 
           <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-medium text-foreground outline-none hover:bg-muted">
-              <Avatar size="sm">
-                <AvatarFallback className="bg-primary/10 text-primary">
-                  {initialsOf(user?.name ?? "?")}
-                </AvatarFallback>
-              </Avatar>
+            <DropdownMenuTrigger className="group flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-medium text-foreground outline-none transition-all duration-200 hover:bg-muted data-popup-open:bg-muted">
+              <span className="flex items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 p-[1.5px]">
+                <Avatar size="sm">
+                  <AvatarFallback className="bg-background text-primary">
+                    {initialsOf(user?.name ?? "?")}
+                  </AvatarFallback>
+                </Avatar>
+              </span>
               <span className="hidden sm:inline">{user?.name ?? "Account"}</span>
-              <ChevronDown className="size-3.5 text-muted-foreground" />
+              <ChevronDown className="size-3.5 text-muted-foreground transition-transform duration-200 group-data-popup-open:rotate-180" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem render={<NavLink to={settingsItem.to} />}>
@@ -471,6 +492,16 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
                         </div>
                       </div>
                     ))}
+
+                    <NavLink
+                      to={calendarItem.to}
+                      end={calendarItem.end}
+                      onClick={() => setMobileOpen(false)}
+                      className={(props) => cn(navLinkClass(props), "mt-3")}
+                    >
+                      <CalendarDays className="size-4.5 shrink-0" />
+                      Calendar
+                    </NavLink>
                   </>
                 )}
 
@@ -493,7 +524,7 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
                         setMobileOpen(false)
                         onLogout()
                       }}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+                      className="flex items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-sm font-medium text-destructive transition-all duration-200 hover:bg-destructive/10"
                     >
                       <LogOut className="size-4.5 shrink-0" />
                       Logout

@@ -15,6 +15,7 @@ import Absenteeism from "@/components/dashboard/Absenteeism"
 import Inventory from "@/components/dashboard/Inventory"
 import Reports from "@/components/dashboard/Reports"
 import AuditLogs from "@/components/dashboard/AuditLogs"
+import Calendar from "@/components/dashboard/Calendar"
 import ManageUsers from "@/components/dashboard/ManageUsers"
 import AccountSettings from "@/components/dashboard/AccountSettings"
 import ComingSoon from "@/components/dashboard/ComingSoon"
@@ -46,6 +47,7 @@ function App() {
           <Route path="inventory" element={<Inventory />} />
           <Route path="reports" element={<Reports />} />
           <Route path="audit-logs" element={<AuditLogs />} />
+          <Route path="calendar" element={<Calendar />} />
         </Route>
 
         <Route element={<RequireRole role="admin" redirectTo="/dashboard" />}>

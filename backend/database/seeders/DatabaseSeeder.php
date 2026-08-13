@@ -53,5 +53,7 @@ class DatabaseSeeder extends Seeder
                 ['unit' => $medicine['unit'], 'stock' => $medicine['stock'], 'status' => 'active']
             );
         }
+
+        $this->call(DemoDataSeeder::class);
     }
 }

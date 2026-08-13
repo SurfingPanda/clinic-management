@@ -73,6 +73,7 @@ import {
   type AbsenceStatus,
 } from "@/lib/absences"
 import { getEmployees, type Employee } from "@/lib/employees"
+import { getCurrentUser } from "@/lib/auth"
 import { buildAbsenceTypeBreakdown, ABSENCE_TYPE_COLORS } from "@/lib/chartData"
 import AbsenceTypeChart from "@/components/dashboard/charts/AbsenceTypeChart"
 
@@ -312,7 +313,7 @@ export default function Absenteeism() {
 
   function openAddDialog() {
     setEditingRecord(null)
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, documentedBy: getCurrentUser()?.name ?? "" })
     setFormError("")
     setOpen(true)
   }

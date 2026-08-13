@@ -575,7 +575,7 @@ export default function Consultation() {
                         consultation.employeeName
                       )}
                     </TableCell>
-                    <TableCell className="max-w-56">{consultation.diagnosis}</TableCell>
+                    <TableCell className="max-w-56 whitespace-normal">{consultation.diagnosis}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {consultation.followUpDate ? formatDate(consultation.followUpDate) : "—"}
                     </TableCell>

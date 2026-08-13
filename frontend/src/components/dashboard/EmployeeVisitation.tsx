@@ -667,14 +667,14 @@ export default function EmployeeVisitation() {
                       )}
                     </TableCell>
                     <TableCell>{record.department}</TableCell>
-                    <TableCell className="max-w-56">{record.complaint}</TableCell>
-                    <TableCell className="max-w-56">{record.assessment}</TableCell>
+                    <TableCell className="max-w-56 whitespace-normal">{record.complaint}</TableCell>
+                    <TableCell className="max-w-56 whitespace-normal">{record.assessment}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {record.medicineName
                         ? `${record.medicineName}${record.quantity ? ` ×${record.quantity}` : ""}`
                         : "—"}
                     </TableCell>
-                    <TableCell className="max-w-56">{record.remarks}</TableCell>
+                    <TableCell className="max-w-56 whitespace-normal">{record.remarks}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button

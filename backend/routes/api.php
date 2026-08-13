@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AbsenceController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BloodPressureRecordController;
+use App\Http\Controllers\Api\CalendarEventController;
 use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EmployeeController;
@@ -54,6 +55,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::patch('/absences/{absence}/status', [AbsenceController::class, 'updateStatus']);
 
         Route::get('/audit-logs', [AuditLogController::class, 'index']);
+
+        Route::get('/calendar-events', [CalendarEventController::class, 'index']);
+        Route::post('/calendar-events', [CalendarEventController::class, 'store']);
+        Route::put('/calendar-events/{calendarEvent}', [CalendarEventController::class, 'update']);
+        Route::delete('/calendar-events/{calendarEvent}', [CalendarEventController::class, 'destroy']);
     });
 
     Route::middleware('role:admin')->group(function () {
