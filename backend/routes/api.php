@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\IncidentReportController;
 use App\Http\Controllers\Api\MedicineController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VisitationController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     Route::middleware('role:staff')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/search', [SearchController::class, 'index']);
 
         Route::get('/employees', [EmployeeController::class, 'index']);
         Route::get('/employees/{employee}', [EmployeeController::class, 'show']);

@@ -242,34 +242,31 @@ export default function EmployeeDetail() {
         data && (
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <div className="flex flex-col gap-5 rounded-xl border border-border/60 bg-background p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
-                  <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-xl font-semibold text-primary ring-1 ring-primary/15">
+              <div className="rounded-xl border border-border/60 bg-background p-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <UserRound className="size-4.5" />
+                  </span>
+                  <h3 className="font-heading text-base font-semibold text-foreground">Profile</h3>
+                </div>
+
+                <div className="mt-5 flex items-center gap-4">
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-lg font-semibold text-primary ring-1 ring-primary/15">
                     {initials(data.employee.name)}
                   </span>
                   <div>
-                    <h2 className="font-heading text-2xl font-semibold tracking-tight text-foreground">
+                    <p className="font-heading text-xl font-semibold tracking-tight text-foreground">
                       {data.employee.name}
-                    </h2>
-                    <Badge variant="secondary" className="mt-2">
+                    </p>
+                    <Badge variant="secondary" className="mt-1.5">
                       {data.employee.department || "No department"}
                     </Badge>
                   </div>
                 </div>
 
-                <div className="flex divide-x divide-border overflow-hidden rounded-lg border border-border/60">
-                  <div className="flex min-w-28 flex-col items-center justify-center gap-0.5 bg-muted/40 px-6 py-3">
-                    <p className="font-heading text-xl font-semibold text-foreground">
-                      {totalRecords}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Total Visits</p>
-                  </div>
-                  <div className="flex min-w-28 flex-col items-center justify-center gap-0.5 bg-muted/40 px-6 py-3">
-                    <p className="font-heading text-xl font-semibold text-foreground">
-                      {lastVisitDate ? formatDate(lastVisitDate) : "—"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Last Visit</p>
-                  </div>
+                <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border/60 pt-5">
+                  <ProfileField label="Total Visits" value={String(totalRecords)} />
+                  <ProfileField label="Last Visit" value={lastVisitDate ? formatDate(lastVisitDate) : "—"} />
                 </div>
               </div>
 
@@ -434,52 +431,76 @@ export default function EmployeeDetail() {
 
             <div className="flex flex-col gap-4">
               <div className="rounded-xl border border-border/60 bg-background p-4">
-                <h3 className="font-heading text-sm font-semibold text-foreground">
-                  Quick Summary
-                </h3>
-                <dl className="mt-3 space-y-1 text-sm">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <History className="size-4.5" />
+                  </span>
+                  <h3 className="font-heading text-base font-semibold text-foreground">
+                    Activity Overview
+                  </h3>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
                   {TAB_ORDER.map((key) => {
                     const config = TAB_CONFIG[key]
                     const Icon = config.icon
                     return (
-                      <div key={key} className="flex items-center justify-between py-1.5">
-                        <dt className="flex items-center gap-2 text-muted-foreground">
+                      <div key={key}>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <span
                             className={cn(
-                              "flex size-6 items-center justify-center rounded-md",
+                              "flex size-5 shrink-0 items-center justify-center rounded-md",
                               config.iconChipClass
                             )}
                           >
-                            <Icon className="size-3.5" />
+                            <Icon className="size-3" />
                           </span>
                           {config.label}
-                        </dt>
-                        <dd className="font-medium text-foreground">{tabCounts[key]}</dd>
+                        </div>
+                        <p className="mt-1 font-heading text-lg font-semibold text-foreground">
+                          {tabCounts[key]}
+                        </p>
                       </div>
                     )
                   })}
+                </div>
 
-                  <div className="my-2 border-t border-border" />
-
-                  <div className="flex items-center justify-between py-1.5">
-                    <dt className="text-muted-foreground">Days Since Last Visit</dt>
-                    <dd
-                      className={cn(
-                        "font-medium",
-                        lastVisitDate && daysSince(lastVisitDate) > 60
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-foreground"
-                      )}
-                    >
-                      {lastVisitDate ? `${daysSince(lastVisitDate)} days` : "—"}
-                    </dd>
-                  </div>
-                </dl>
+                <div className="mt-5 border-t border-border/60 pt-5">
+                  <ProfileField
+                    label="Days Since Last Visit"
+                    value={lastVisitDate ? `${daysSince(lastVisitDate)} days` : "—"}
+                    tone={lastVisitDate && daysSince(lastVisitDate) > 60 ? "warning" : "default"}
+                  />
+                </div>
               </div>
             </div>
           </div>
         )
       )}
+    </div>
+  )
+}
+
+function ProfileField({
+  label,
+  value,
+  tone = "default",
+}: {
+  label: string
+  value: string
+  tone?: "default" | "warning"
+}) {
+  return (
+    <div>
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p
+        className={cn(
+          "mt-1 font-heading text-lg font-semibold",
+          tone === "warning" ? "text-amber-600 dark:text-amber-400" : "text-foreground"
+        )}
+      >
+        {value}
+      </p>
     </div>
   )
 }

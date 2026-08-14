@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import {
   Plus,
   TriangleAlert,
@@ -141,6 +142,8 @@ function exportToXlsx(medicines: Medicine[]) {
 }
 
 export default function Inventory() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [medicines, setMedicines] = useState<Medicine[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
@@ -222,6 +225,14 @@ export default function Inventory() {
   useEffect(() => {
     loadMedicines()
   }, [])
+
+  useEffect(() => {
+    const incomingSearch = (location.state as { search?: string } | null)?.search
+    if (incomingSearch) {
+      setSearch(incomingSearch)
+      navigate(location.pathname, { replace: true, state: {} })
+    }
+  }, [location.state])
 
   function updateField<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -338,12 +349,19 @@ export default function Inventory() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>{editingId !== null ? "Edit Inventory Item" : "Add Inventory Item"}</DialogTitle>
-              <DialogDescription>
-                {editingId !== null
-                  ? "Update this medicine's details."
-                  : "Add a medicine to the clinic's stock."}
-              </DialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                  <Package className="size-5" />
+                </span>
+                <div>
+                  <DialogTitle>{editingId !== null ? "Edit Inventory Item" : "Add Inventory Item"}</DialogTitle>
+                  <DialogDescription>
+                    {editingId !== null
+                      ? "Update this medicine's details."
+                      : "Add a medicine to the clinic's stock."}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">

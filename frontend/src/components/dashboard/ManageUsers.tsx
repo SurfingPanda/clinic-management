@@ -1,6 +1,7 @@
  import { useEffect, useState, type FormEvent } from "react"
 import {
   UserPlus,
+  UserCog,
   KeyRound,
   Ban,
   CircleCheck,
@@ -186,8 +187,15 @@ export default function ManageUsers() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Add User</DialogTitle>
-              <DialogDescription>Create a new admin or nurse account.</DialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                  <UserCog className="size-5" />
+                </span>
+                <div>
+                  <DialogTitle>Add User</DialogTitle>
+                  <DialogDescription>Create a new admin or nurse account.</DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
 
             <form onSubmit={handleAddSubmit} className="flex flex-col gap-4">

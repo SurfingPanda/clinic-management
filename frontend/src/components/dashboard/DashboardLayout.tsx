@@ -14,7 +14,7 @@ export default function DashboardLayout() {
     <div className="flex min-h-svh flex-col bg-muted/30">
       <DashboardNavbar onLogout={handleLogout} />
 
-      <main className="flex-1 px-4 py-10 sm:px-6">
+      <main className="flex flex-1 flex-col px-4 py-10 sm:px-6">
         <Outlet />
       </main>
     </div>

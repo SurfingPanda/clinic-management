@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { getCurrentUser, onCurrentUserChange } from "@/lib/auth"
 import { getMedicines, LOW_STOCK_THRESHOLD, type Medicine } from "@/lib/medicines"
+import CommandPalette from "@/components/dashboard/CommandPalette"
 
 const NOTIFICATION_POLL_INTERVAL = 2 * 60 * 1000
 const READ_NOTIFICATIONS_KEY = "wellcare_read_notifications"
@@ -317,6 +318,8 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
         </nav>
 
         <div className="col-start-3 flex items-center gap-2 justify-self-end">
+          {!isAdmin && <CommandPalette />}
+
           {!isAdmin && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger

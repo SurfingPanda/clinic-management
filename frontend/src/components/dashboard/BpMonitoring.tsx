@@ -10,6 +10,7 @@ import {
   Pencil,
   FileDown,
   Stethoscope,
+  Activity,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react"
@@ -62,6 +63,14 @@ const EMPTY_FORM: FormState = {
   department: "",
   systolic: "",
   diastolic: "",
+}
+
+function getCurrentDate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+  const day = String(now.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
 
 function formatDate(date: string) {
@@ -188,7 +197,7 @@ export default function BpMonitoring() {
 
   function openAddDialog() {
     setEditingRecord(null)
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, date: getCurrentDate() })
     setFormError("")
     setOpen(true)
   }
@@ -293,111 +302,120 @@ export default function BpMonitoring() {
         >
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>{editingRecord ? "Edit BP Record" : "Add BP Record"}</DialogTitle>
-              <DialogDescription>
-                {editingRecord
-                  ? "Update this employee's blood pressure reading."
-                  : "Log an employee's blood pressure reading."}
-              </DialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                  <Activity className="size-5" />
+                </span>
+                <div>
+                  <DialogTitle>{editingRecord ? "Edit BP Record" : "Add BP Record"}</DialogTitle>
+                  <DialogDescription>
+                    {editingRecord
+                      ? "Update this employee's blood pressure reading."
+                      : "Log an employee's blood pressure reading."}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={form.date}
-                  onChange={(event) => updateField("date", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="employeeName">Employee Name</Label>
-                <Input
-                  id="employeeName"
-                  list="employee-names"
-                  placeholder="Juan Dela Cruz"
-                  value={form.employeeName}
-                  onChange={(event) => {
-                    const name = event.target.value
-                    updateField("employeeName", name)
-                    if (!form.department) {
-                      const match = employees.find(
-                        (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
-                      )
-                      if (match) updateField("department", match.department)
-                    }
-                  }}
-                  required
-                />
-                <datalist id="employee-names">
-                  {employees.map((employee) => (
-                    <option key={employee.id} value={employee.name} />
-                  ))}
-                </datalist>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="department">Department</Label>
-                <Input
-                  id="department"
-                  placeholder="IT Department"
-                  value={form.department}
-                  onChange={(event) => updateField("department", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1 py-0.5">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="systolic">Systolic (mmHg)</Label>
+                  <Label htmlFor="date">Date</Label>
                   <Input
-                    id="systolic"
-                    type="number"
-                    min={60}
-                    max={260}
-                    placeholder="120"
-                    value={form.systolic}
-                    onChange={(event) => updateField("systolic", event.target.value)}
+                    id="date"
+                    type="date"
+                    value={form.date}
+                    onChange={(event) => updateField("date", event.target.value)}
                     required
                   />
                 </div>
+
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="diastolic">Diastolic (mmHg)</Label>
+                  <Label htmlFor="employeeName">Employee Name</Label>
                   <Input
-                    id="diastolic"
-                    type="number"
-                    min={30}
-                    max={160}
-                    placeholder="80"
-                    value={form.diastolic}
-                    onChange={(event) => updateField("diastolic", event.target.value)}
+                    id="employeeName"
+                    list="employee-names"
+                    placeholder="Juan Dela Cruz"
+                    value={form.employeeName}
+                    onChange={(event) => {
+                      const name = event.target.value
+                      updateField("employeeName", name)
+                      if (!form.department) {
+                        const match = employees.find(
+                          (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
+                        )
+                        if (match) updateField("department", match.department)
+                      }
+                    }}
+                    required
+                  />
+                  <datalist id="employee-names">
+                    {employees.map((employee) => (
+                      <option key={employee.id} value={employee.name} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="department">Department</Label>
+                  <Input
+                    id="department"
+                    placeholder="IT Department"
+                    value={form.department}
+                    onChange={(event) => updateField("department", event.target.value)}
                     required
                   />
                 </div>
-              </div>
 
-              {liveCategory && liveAdvice && (
-                <BpAdviceNotice category={liveCategory} advice={liveAdvice} />
-              )}
-
-              <div className="flex flex-col gap-2">
-                <Label>Employee Signature</Label>
-                <SignaturePad
-                  key={editingRecord?.id ?? "new"}
-                  ref={signaturePadRef}
-                  initialImage={editingRecord?.signature ?? null}
-                />
-              </div>
-
-              {formError && (
-                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {formError}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="systolic">Systolic (mmHg)</Label>
+                    <Input
+                      id="systolic"
+                      type="number"
+                      min={60}
+                      max={260}
+                      placeholder="120"
+                      value={form.systolic}
+                      onChange={(event) => updateField("systolic", event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="diastolic">Diastolic (mmHg)</Label>
+                    <Input
+                      id="diastolic"
+                      type="number"
+                      min={30}
+                      max={160}
+                      placeholder="80"
+                      value={form.diastolic}
+                      onChange={(event) => updateField("diastolic", event.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              )}
+
+                {liveCategory && liveAdvice && (
+                  <BpAdviceNotice category={liveCategory} advice={liveAdvice} />
+                )}
+
+                <div className="flex flex-col gap-2">
+                  <Label>Employee Signature</Label>
+                  <SignaturePad
+                    key={editingRecord?.id ?? "new"}
+                    ref={signaturePadRef}
+                    initialImage={editingRecord?.signature ?? null}
+                  />
+                </div>
+
+                {formError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    {formError}
+                  </div>
+                )}
+              </div>
 
               <DialogFooter>
                 <DialogClose render={<Button type="button" variant="outline" disabled={saving} />}>
@@ -640,10 +658,17 @@ export default function BpMonitoring() {
           {viewingRecord && (
             <>
               <DialogHeader>
-                <DialogTitle>BP Record</DialogTitle>
-                <DialogDescription>
-                  {viewingRecord.employeeName} · {formatDate(viewingRecord.date)}
-                </DialogDescription>
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                    <Activity className="size-5" />
+                  </span>
+                  <div>
+                    <DialogTitle>BP Record</DialogTitle>
+                    <DialogDescription>
+                      {viewingRecord.employeeName} · {formatDate(viewingRecord.date)}
+                    </DialogDescription>
+                  </div>
+                </div>
               </DialogHeader>
 
               <div className="max-h-[70vh] overflow-y-auto pr-1">

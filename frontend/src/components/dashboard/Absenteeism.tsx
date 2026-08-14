@@ -472,149 +472,158 @@ export default function Absenteeism() {
         >
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>{editingRecord ? "Edit Absence Record" : "Add Absence Record"}</DialogTitle>
-              <DialogDescription>
-                {editingRecord
-                  ? "Update the details of this employee's absence."
-                  : "Log the details of an employee's absence."}
-              </DialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                  <UserX className="size-5" />
+                </span>
+                <div>
+                  <DialogTitle>{editingRecord ? "Edit Absence Record" : "Add Absence Record"}</DialogTitle>
+                  <DialogDescription>
+                    {editingRecord
+                      ? "Update the details of this employee's absence."
+                      : "Log the details of an employee's absence."}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="employeeName">Employee Name</Label>
-                <Input
-                  id="employeeName"
-                  list="employee-names"
-                  placeholder="Juan Dela Cruz"
-                  value={form.employeeName}
-                  onChange={(event) => {
-                    const name = event.target.value
-                    updateField("employeeName", name)
-                    if (!form.department) {
-                      const match = employees.find(
-                        (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
-                      )
-                      if (match) updateField("department", match.department)
-                    }
-                  }}
-                  required
-                />
-                <datalist id="employee-names">
-                  {employees.map((employee) => (
-                    <option key={employee.id} value={employee.name} />
-                  ))}
-                </datalist>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="department">Department</Label>
-                <Input
-                  id="department"
-                  placeholder="IT Department"
-                  value={form.department}
-                  onChange={(event) => updateField("department", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1 py-0.5">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="dateFrom">Absent From</Label>
+                  <Label htmlFor="employeeName">Employee Name</Label>
                   <Input
-                    id="dateFrom"
-                    type="date"
-                    value={form.dateFrom}
+                    id="employeeName"
+                    list="employee-names"
+                    placeholder="Juan Dela Cruz"
+                    value={form.employeeName}
                     onChange={(event) => {
-                      const value = event.target.value
-                      updateField("dateFrom", value)
-                      if (form.dateTo && form.dateTo < value) updateField("dateTo", value)
+                      const name = event.target.value
+                      updateField("employeeName", name)
+                      if (!form.department) {
+                        const match = employees.find(
+                          (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
+                        )
+                        if (match) updateField("department", match.department)
+                      }
                     }}
                     required
                   />
+                  <datalist id="employee-names">
+                    {employees.map((employee) => (
+                      <option key={employee.id} value={employee.name} />
+                    ))}
+                  </datalist>
                 </div>
+
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="dateTo">Absent To</Label>
+                  <Label htmlFor="department">Department</Label>
                   <Input
-                    id="dateTo"
-                    type="date"
-                    min={form.dateFrom || undefined}
-                    value={form.dateTo}
-                    onChange={(event) => updateField("dateTo", event.target.value)}
+                    id="department"
+                    placeholder="IT Department"
+                    value={form.department}
+                    onChange={(event) => updateField("department", event.target.value)}
                     required
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="dateFrom">Absent From</Label>
+                    <Input
+                      id="dateFrom"
+                      type="date"
+                      value={form.dateFrom}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        updateField("dateFrom", value)
+                        if (form.dateTo && form.dateTo < value) updateField("dateTo", value)
+                      }}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="dateTo">Absent To</Label>
+                    <Input
+                      id="dateTo"
+                      type="date"
+                      min={form.dateFrom || undefined}
+                      value={form.dateTo}
+                      onChange={(event) => updateField("dateTo", event.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="type">Type of Absence</Label>
+                    <Select
+                      items={TYPE_OPTIONS}
+                      value={form.type}
+                      onValueChange={(value) => updateField("type", (value ?? "sick") as AbsenceType)}
+                    >
+                      <SelectTrigger id="type" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TYPE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="status">Status</Label>
+                    <Select
+                      items={STATUS_OPTIONS}
+                      value={form.status}
+                      onValueChange={(value) => updateField("status", (value ?? "pending") as AbsenceStatus)}
+                    >
+                      <SelectTrigger id="status" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="type">Type of Absence</Label>
-                  <Select
-                    items={TYPE_OPTIONS}
-                    value={form.type}
-                    onValueChange={(value) => updateField("type", (value ?? "sick") as AbsenceType)}
-                  >
-                    <SelectTrigger id="type" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TYPE_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="reason">Reason / Details</Label>
+                  <Textarea
+                    id="reason"
+                    placeholder="Explain the reason for the absence"
+                    value={form.reason}
+                    onChange={(event) => updateField("reason", event.target.value)}
+                    required
+                  />
                 </div>
+
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="status">Status</Label>
-                  <Select
-                    items={STATUS_OPTIONS}
-                    value={form.status}
-                    onValueChange={(value) => updateField("status", (value ?? "pending") as AbsenceStatus)}
-                  >
-                    <SelectTrigger id="status" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="documentedBy">Documented By</Label>
+                  <Input
+                    id="documentedBy"
+                    placeholder="Nurse Joy"
+                    value={form.documentedBy}
+                    onChange={(event) => updateField("documentedBy", event.target.value)}
+                    required
+                  />
                 </div>
-              </div>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="reason">Reason / Details</Label>
-                <Textarea
-                  id="reason"
-                  placeholder="Explain the reason for the absence"
-                  value={form.reason}
-                  onChange={(event) => updateField("reason", event.target.value)}
-                  required
-                />
+                {formError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    {formError}
+                  </div>
+                )}
               </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="documentedBy">Documented By</Label>
-                <Input
-                  id="documentedBy"
-                  placeholder="Nurse Joy"
-                  value={form.documentedBy}
-                  onChange={(event) => updateField("documentedBy", event.target.value)}
-                  required
-                />
-              </div>
-
-              {formError && (
-                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {formError}
-                </div>
-              )}
 
               <DialogFooter>
                 <DialogClose render={<Button type="button" variant="outline" disabled={saving} />}>
@@ -1094,13 +1103,20 @@ export default function Absenteeism() {
           {viewingRecord && (
             <>
               <DialogHeader>
-                <DialogTitle>Absence Record</DialogTitle>
-                <DialogDescription>
-                  {viewingRecord.employeeName} ·{" "}
-                  {viewingRecord.dateFrom === viewingRecord.dateTo
-                    ? formatDate(viewingRecord.dateFrom)
-                    : `${formatDate(viewingRecord.dateFrom)} – ${formatDate(viewingRecord.dateTo)}`}
-                </DialogDescription>
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                    <UserX className="size-5" />
+                  </span>
+                  <div>
+                    <DialogTitle>Absence Record</DialogTitle>
+                    <DialogDescription>
+                      {viewingRecord.employeeName} ·{" "}
+                      {viewingRecord.dateFrom === viewingRecord.dateTo
+                        ? formatDate(viewingRecord.dateFrom)
+                        : `${formatDate(viewingRecord.dateFrom)} – ${formatDate(viewingRecord.dateTo)}`}
+                    </DialogDescription>
+                  </div>
+                </div>
               </DialogHeader>
 
               <div className="max-h-[70vh] overflow-y-auto pr-1">

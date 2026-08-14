@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import {
   ChevronLeft,
   ChevronRight,
@@ -131,6 +132,8 @@ function getErrorMessage(error: unknown) {
 }
 
 export default function CalendarPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
@@ -164,6 +167,16 @@ export default function CalendarPage() {
       .then(setEmployees)
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    const incomingDate = (location.state as { date?: string } | null)?.date
+    if (incomingDate) {
+      const jumpTo = new Date(`${incomingDate}T00:00:00`)
+      setViewDate(new Date(jumpTo.getFullYear(), jumpTo.getMonth(), 1))
+      setDayViewKey(incomingDate)
+      navigate(location.pathname, { replace: true, state: {} })
+    }
+  }, [location.state])
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>()
@@ -288,7 +301,7 @@ export default function CalendarPage() {
   const dayViewEvents = dayViewKey ? (eventsByDate.get(dayViewKey) ?? []) : []
 
   return (
-    <div>
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-semibold tracking-tight text-foreground">Calendar</h2>
@@ -316,8 +329,8 @@ export default function CalendarPage() {
           </Button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-xl border border-border/60 bg-background p-4">
+        <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="flex h-full min-h-0 flex-col rounded-xl border border-border/60 bg-background p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={goToPrevMonth}>
@@ -344,7 +357,7 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border/60 bg-border/60">
+          <div className="mt-4 grid min-h-0 flex-1 grid-cols-7 grid-rows-[auto_repeat(6,1fr)] gap-px overflow-hidden rounded-lg border border-border/60 bg-border/60">
             {WEEKDAY_LABELS.map((label) => (
               <div
                 key={label}
@@ -367,7 +380,7 @@ export default function CalendarPage() {
                   key={dateKey}
                   onClick={() => openAddDialog(dateKey)}
                   className={cn(
-                    "flex min-h-24 cursor-pointer flex-col gap-1 bg-background p-1.5 transition-colors hover:bg-muted/40 sm:min-h-28",
+                    "flex min-h-14 cursor-pointer flex-col gap-1 overflow-hidden bg-background p-1.5 transition-colors hover:bg-muted/40",
                     !inCurrentMonth && "bg-muted/20 text-muted-foreground/50"
                   )}
                 >
@@ -537,12 +550,19 @@ export default function CalendarPage() {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingEvent ? "Edit Calendar Entry" : "Add Calendar Entry"}</DialogTitle>
-            <DialogDescription>
-              {editingEvent
-                ? "Update the details of this entry."
-                : "Schedule an event, appointment, or visitation for this date."}
-            </DialogDescription>
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                <CalendarClock className="size-5" />
+              </span>
+              <div>
+                <DialogTitle>{editingEvent ? "Edit Calendar Entry" : "Add Calendar Entry"}</DialogTitle>
+                <DialogDescription>
+                  {editingEvent
+                    ? "Update the details of this entry."
+                    : "Schedule an event, appointment, or visitation for this date."}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">

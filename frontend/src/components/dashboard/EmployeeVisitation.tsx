@@ -11,6 +11,10 @@ import {
   Lightbulb,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
+  CalendarDays,
+  Stethoscope,
+  Pill,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
@@ -41,6 +45,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table"
+import { Separator } from "@/components/ui/separator"
 import {
   addVisitation,
   getVisitations,
@@ -70,6 +75,19 @@ const EMPTY_FORM: FormState = {
   remarks: "",
   medicineId: NO_MEDICINE,
   quantity: "",
+}
+
+function getCurrentDate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+  const day = String(now.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
+function getCurrentTime() {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 }
 
 function formatDate(date: string) {
@@ -244,7 +262,7 @@ export default function EmployeeVisitation() {
 
   function openAddDialog() {
     setEditingRecord(null)
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, date: getCurrentDate(), time: getCurrentTime() })
     setFormError("")
     setSuggestionDismissed(false)
     setOpen(true)
@@ -351,190 +369,219 @@ export default function EmployeeVisitation() {
             }
           }}
         >
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-xl">
             <DialogHeader>
-              <DialogTitle>{editingRecord ? "Edit Visitation Record" : "Add Visitation Record"}</DialogTitle>
-              <DialogDescription>
-                {editingRecord
-                  ? "Update the details of this employee's clinic visit."
-                  : "Log the details of an employee's clinic visit."}
-              </DialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                  <ClipboardList className="size-5" />
+                </span>
+                <div>
+                  <DialogTitle>
+                    {editingRecord ? "Edit Visitation Record" : "Add Visitation Record"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {editingRecord
+                      ? "Update the details of this employee's clinic visit."
+                      : "Log the details of an employee's clinic visit."}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="date">Date</Label>
-                  <Input
-                    id="date"
-                    type="date"
-                    value={form.date}
-                    onChange={(event) => updateField("date", event.target.value)}
-                    required
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="time">Time</Label>
-                  <Input
-                    id="time"
-                    type="time"
-                    value={form.time}
-                    onChange={(event) => updateField("time", event.target.value)}
-                    required
-                  />
-                </div>
-              </div>
+              <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto px-1 py-0.5">
+                <div className="flex flex-col gap-3">
+                  <SectionLabel icon={CalendarDays}>Visit Info</SectionLabel>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="patientName">Patient Name</Label>
-                <Input
-                  id="patientName"
-                  list="employee-names"
-                  placeholder="Juan Dela Cruz"
-                  value={form.patientName}
-                  onChange={(event) => {
-                    const name = event.target.value
-                    updateField("patientName", name)
-                    if (!form.department) {
-                      const match = employees.find(
-                        (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
-                      )
-                      if (match) updateField("department", match.department)
-                    }
-                  }}
-                  required
-                />
-                <datalist id="employee-names">
-                  {employees.map((employee) => (
-                    <option key={employee.id} value={employee.name} />
-                  ))}
-                </datalist>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="department">Department / Designation</Label>
-                <Input
-                  id="department"
-                  placeholder="IT Department - Software Engineer"
-                  value={form.department}
-                  onChange={(event) => updateField("department", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="complaint">Complaint / Visit</Label>
-                <Textarea
-                  id="complaint"
-                  placeholder="Reason for the visit"
-                  value={form.complaint}
-                  onChange={(event) => {
-                    updateField("complaint", event.target.value)
-                    setSuggestionDismissed(false)
-                  }}
-                  required
-                />
-              </div>
-
-              {complaintSuggestion && !suggestionDismissed && (
-                <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
-                  <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <div className="flex-1">
-                    <p className="font-medium text-foreground">Suggested assessment</p>
-                    <p className="mt-0.5 text-muted-foreground">{complaintSuggestion.assessment}</p>
-                    <p className="mt-1 text-muted-foreground">
-                      Medicine:{" "}
-                      <span className="font-medium text-foreground">
-                        {suggestedMedicine
-                          ? `${suggestedMedicine.name} (${suggestedMedicine.stock} in stock)`
-                          : "none in stock"}
-                      </span>
-                    </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="date">Date</Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        value={form.date}
+                        onChange={(event) => updateField("date", event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="time">Time</Label>
+                      <Input
+                        id="time"
+                        type="time"
+                        value={form.time}
+                        onChange={(event) => updateField("time", event.target.value)}
+                        required
+                      />
+                    </div>
                   </div>
-                  <Button type="button" variant="outline" size="sm" onClick={applySuggestion}>
-                    Apply
-                  </Button>
-                </div>
-              )}
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="assessment">Assessment</Label>
-                <Textarea
-                  id="assessment"
-                  placeholder="Clinical assessment"
-                  value={form.assessment}
-                  onChange={(event) => updateField("assessment", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="remarks">Intervention / Remarks</Label>
-                <Textarea
-                  id="remarks"
-                  placeholder="Actions taken and remarks"
-                  value={form.remarks}
-                  onChange={(event) => updateField("remarks", event.target.value)}
-                  required
-                />
-
-                <div className="mt-1 grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/30 p-3">
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="medicine">Medicine given</Label>
-                    <Select
-                      items={medicineOptions}
-                      value={form.medicineId}
-                      onValueChange={(value) => {
-                        const nextValue = value ?? NO_MEDICINE
-                        updateField("medicineId", nextValue)
-                        if (nextValue === NO_MEDICINE) updateField("quantity", "")
-                      }}
-                    >
-                      <SelectTrigger id="medicine" className="w-full">
-                        <SelectValue placeholder="None" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NO_MEDICINE}>None</SelectItem>
-                        {medicines.map((medicine) => (
-                          <SelectItem
-                            key={medicine.id}
-                            value={String(medicine.id)}
-                            disabled={medicine.stock <= 0 || medicine.isExpired}
-                          >
-                            {medicine.name}{" "}
-                            {medicine.isExpired
-                              ? "(expired)"
-                              : `(${medicine.stock} in stock)`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {medicinesError && (
-                      <p className="text-xs text-destructive">{medicinesError}</p>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="quantity">Quantity</Label>
+                    <Label htmlFor="patientName">Patient Name</Label>
                     <Input
-                      id="quantity"
-                      type="number"
-                      min={1}
-                      max={selectedMedicine?.stock}
-                      value={form.quantity}
-                      onChange={(event) => updateField("quantity", event.target.value)}
-                      disabled={form.medicineId === NO_MEDICINE}
-                      required={form.medicineId !== NO_MEDICINE}
+                      id="patientName"
+                      list="employee-names"
+                      placeholder="Juan Dela Cruz"
+                      value={form.patientName}
+                      onChange={(event) => {
+                        const name = event.target.value
+                        updateField("patientName", name)
+                        if (!form.department) {
+                          const match = employees.find(
+                            (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
+                          )
+                          if (match) updateField("department", match.department)
+                        }
+                      }}
+                      required
+                    />
+                    <datalist id="employee-names">
+                      {employees.map((employee) => (
+                        <option key={employee.id} value={employee.name} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="department">Department / Designation</Label>
+                    <Input
+                      id="department"
+                      placeholder="IT Department - Software Engineer"
+                      value={form.department}
+                      onChange={(event) => updateField("department", event.target.value)}
+                      required
                     />
                   </div>
                 </div>
-              </div>
 
-              {formError && (
-                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {formError}
+                <Separator />
+
+                <div className="flex flex-col gap-3">
+                  <SectionLabel icon={Stethoscope}>Clinical Details</SectionLabel>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="complaint">Complaint / Visit</Label>
+                    <Textarea
+                      id="complaint"
+                      placeholder="Reason for the visit"
+                      value={form.complaint}
+                      onChange={(event) => {
+                        updateField("complaint", event.target.value)
+                        setSuggestionDismissed(false)
+                      }}
+                      required
+                    />
+                  </div>
+
+                  {complaintSuggestion && !suggestionDismissed && (
+                    <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm dark:border-blue-500/30 dark:bg-blue-500/10">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                        <Lightbulb className="size-3.5" />
+                      </span>
+                      <div className="flex-1">
+                        <p className="font-medium text-foreground">Suggested assessment</p>
+                        <p className="mt-0.5 text-muted-foreground">{complaintSuggestion.assessment}</p>
+                        <p className="mt-1 text-muted-foreground">
+                          Medicine:{" "}
+                          <span className="font-medium text-foreground">
+                            {suggestedMedicine
+                              ? `${suggestedMedicine.name} (${suggestedMedicine.stock} in stock)`
+                              : "none in stock"}
+                          </span>
+                        </p>
+                      </div>
+                      <Button type="button" variant="outline" size="sm" onClick={applySuggestion}>
+                        Apply
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="assessment">Assessment</Label>
+                    <Textarea
+                      id="assessment"
+                      placeholder="Clinical assessment"
+                      value={form.assessment}
+                      onChange={(event) => updateField("assessment", event.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="remarks">Intervention / Remarks</Label>
+                    <Textarea
+                      id="remarks"
+                      placeholder="Actions taken and remarks"
+                      value={form.remarks}
+                      onChange={(event) => updateField("remarks", event.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              )}
+
+                <Separator />
+
+                <div className="flex flex-col gap-3">
+                  <SectionLabel icon={Pill}>Treatment</SectionLabel>
+
+                  <div className="grid grid-cols-2 gap-4 rounded-lg border border-border/60 bg-muted/30 p-3">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="medicine">Medicine given</Label>
+                      <Select
+                        items={medicineOptions}
+                        value={form.medicineId}
+                        onValueChange={(value) => {
+                          const nextValue = value ?? NO_MEDICINE
+                          updateField("medicineId", nextValue)
+                          if (nextValue === NO_MEDICINE) updateField("quantity", "")
+                        }}
+                      >
+                        <SelectTrigger id="medicine" className="w-full">
+                          <SelectValue placeholder="None" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NO_MEDICINE}>None</SelectItem>
+                          {medicines.map((medicine) => (
+                            <SelectItem
+                              key={medicine.id}
+                              value={String(medicine.id)}
+                              disabled={medicine.stock <= 0 || medicine.isExpired}
+                            >
+                              {medicine.name}{" "}
+                              {medicine.isExpired
+                                ? "(expired)"
+                                : `(${medicine.stock} in stock)`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {medicinesError && (
+                        <p className="text-xs text-destructive">{medicinesError}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="quantity">Quantity</Label>
+                      <Input
+                        id="quantity"
+                        type="number"
+                        min={1}
+                        max={selectedMedicine?.stock}
+                        value={form.quantity}
+                        onChange={(event) => updateField("quantity", event.target.value)}
+                        disabled={form.medicineId === NO_MEDICINE}
+                        required={form.medicineId !== NO_MEDICINE}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {formError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    {formError}
+                  </div>
+                )}
+              </div>
 
               <DialogFooter>
                 <DialogClose render={<Button type="button" variant="outline" disabled={saving} />}>
@@ -740,11 +787,18 @@ export default function EmployeeVisitation() {
           {viewingRecord && (
             <>
               <DialogHeader>
-                <DialogTitle>Visitation Record</DialogTitle>
-                <DialogDescription>
-                  {viewingRecord.patientName} · {formatDate(viewingRecord.date)} ·{" "}
-                  {formatTime(viewingRecord.time)}
-                </DialogDescription>
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                    <ClipboardList className="size-5" />
+                  </span>
+                  <div>
+                    <DialogTitle>Visitation Record</DialogTitle>
+                    <DialogDescription>
+                      {viewingRecord.patientName} · {formatDate(viewingRecord.date)} ·{" "}
+                      {formatTime(viewingRecord.time)}
+                    </DialogDescription>
+                  </div>
+                </div>
               </DialogHeader>
 
               <div className="max-h-[70vh] overflow-y-auto pr-1">
@@ -788,6 +842,15 @@ export default function EmployeeVisitation() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+function SectionLabel({ icon: Icon, children }: { icon: typeof CalendarDays; children: string }) {
+  return (
+    <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <Icon className="size-3.5" />
+      {children}
     </div>
   )
 }

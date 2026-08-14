@@ -82,39 +82,65 @@ type InventoryAlert = {
   tone: "amber" | "destructive"
 }
 
+/**
+ * One alert per medicine, not one per reason — a medicine that's both low on
+ * stock and expiring soon should nag the dashboard once, not twice. Reasons
+ * are checked in priority order and the first match wins; the resulting list
+ * is sorted destructive-first so the worst problems surface at the top.
+ */
 function buildInventoryAlerts(medicines: Medicine[]): InventoryAlert[] {
-  const expired = medicines
-    .filter((m) => m.isExpired)
-    .map((m) => ({
-      id: `expired-${m.id}`,
-      name: m.name,
-      detail: `Expired ${formatDate(m.expiryDate!)}`,
-      icon: CalendarX,
-      tone: "destructive" as const,
-    }))
+  const alerts = medicines.flatMap((m): InventoryAlert[] => {
+    if (m.isExpired) {
+      return [
+        {
+          id: `medicine-${m.id}`,
+          name: m.name,
+          detail: `Expired ${formatDate(m.expiryDate!)}`,
+          icon: CalendarX,
+          tone: "destructive",
+        },
+      ]
+    }
+    if (m.status === "active" && m.stock <= 0) {
+      return [{ id: `medicine-${m.id}`, name: m.name, detail: "Out of stock", icon: PackageX, tone: "destructive" }]
+    }
+    if (m.status === "active" && m.reorderSoon && m.daysRemaining !== null) {
+      return [
+        {
+          id: `medicine-${m.id}`,
+          name: m.name,
+          detail: `~${m.daysRemaining} day${m.daysRemaining === 1 ? "" : "s"} left`,
+          icon: PackageX,
+          tone: "amber",
+        },
+      ]
+    }
+    if (m.status === "active" && m.stock <= LOW_STOCK_THRESHOLD) {
+      return [
+        {
+          id: `medicine-${m.id}`,
+          name: m.name,
+          detail: `Only ${m.stock} ${m.unit} left`,
+          icon: PackageX,
+          tone: "amber",
+        },
+      ]
+    }
+    if (m.isExpiringSoon) {
+      return [
+        {
+          id: `medicine-${m.id}`,
+          name: m.name,
+          detail: `Expires ${formatDate(m.expiryDate!)}`,
+          icon: Clock,
+          tone: "amber",
+        },
+      ]
+    }
+    return []
+  })
 
-  const lowStock = medicines
-    .filter((m) => m.status === "active" && m.stock <= LOW_STOCK_THRESHOLD)
-    .sort((a, b) => a.stock - b.stock)
-    .map((m) => ({
-      id: `low-stock-${m.id}`,
-      name: m.name,
-      detail: m.stock <= 0 ? "Out of stock" : `Only ${m.stock} ${m.unit} left`,
-      icon: PackageX,
-      tone: (m.stock <= 0 ? "destructive" : "amber") as "amber" | "destructive",
-    }))
-
-  const expiringSoon = medicines
-    .filter((m) => m.isExpiringSoon)
-    .map((m) => ({
-      id: `expiring-${m.id}`,
-      name: m.name,
-      detail: `Expires ${formatDate(m.expiryDate!)}`,
-      icon: Clock,
-      tone: "amber" as const,
-    }))
-
-  return [...expired, ...lowStock, ...expiringSoon]
+  return alerts.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "destructive" ? -1 : 1))
 }
 
 const QUICK_ADD_ITEMS: { label: string; to: string; icon: typeof ClipboardList; state?: { openAdd: true } }[] = [
@@ -305,50 +331,26 @@ export default function DashboardHome() {
               </Link>
             </div>
 
-            {data.reorderItems.length > 0 && (
-              <div className="mt-6">
-                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <TriangleAlert className="size-4.5 shrink-0 text-destructive" />
-                      <p className="font-heading text-sm font-semibold text-foreground">
-                        Medicines to reorder
-                      </p>
-                    </div>
-                    <Link
-                      to="/dashboard/inventory"
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      View inventory
-                    </Link>
-                  </div>
-                  <ul className="mt-3 space-y-1.5">
-                    {data.reorderItems.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center justify-between text-sm text-muted-foreground"
-                      >
-                        <span className="text-foreground">{item.name}</span>
-                        <span>
-                          {item.daysRemaining === 0
-                            ? "Out of supply"
-                            : `~${item.daysRemaining} day${item.daysRemaining === 1 ? "" : "s"} left`}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-
             {inventoryAlerts.length > 0 && (
               <div className="mt-6">
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+                <div
+                  className={
+                    inventoryAlerts[0].tone === "destructive"
+                      ? "rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+                      : "rounded-xl border border-amber-500/30 bg-amber-500/5 p-4"
+                  }
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <TriangleAlert className="size-4.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <TriangleAlert
+                        className={
+                          inventoryAlerts[0].tone === "destructive"
+                            ? "size-4.5 shrink-0 text-destructive"
+                            : "size-4.5 shrink-0 text-amber-600 dark:text-amber-400"
+                        }
+                      />
                       <p className="font-heading text-sm font-semibold text-foreground">
-                        Expiry &amp; stock alerts — {inventoryAlerts.length} item
+                        Inventory alerts — {inventoryAlerts.length} medicine
                         {inventoryAlerts.length === 1 ? "" : "s"} need attention
                       </p>
                     </div>

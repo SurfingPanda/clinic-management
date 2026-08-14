@@ -10,11 +10,15 @@ import {
   Pencil,
   ChevronLeft,
   ChevronRight,
+  FileWarning,
+  Users,
+  Stethoscope,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Separator } from "@/components/ui/separator"
 import {
   Select,
   SelectTrigger,
@@ -48,6 +52,7 @@ import {
   type IncidentReportInput,
 } from "@/lib/incidentReports"
 import { getEmployees, type Employee } from "@/lib/employees"
+import { getCurrentUser } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 const ITEMS_PER_PAGE = 10
@@ -389,7 +394,7 @@ export default function IncidentReports() {
 
   function openAddDialog() {
     setEditingReport(null)
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, nurseName: getCurrentUser()?.name ?? "" })
     setFormError("")
     setDialogOpen(true)
   }
@@ -485,173 +490,198 @@ export default function IncidentReports() {
         >
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle>{editingReport ? "Edit Incident Report" : "Add Incident Report"}</DialogTitle>
-              <DialogDescription>
-                {editingReport
-                  ? "Update the details of this incident."
-                  : "Log the details of a workplace accident."}
-              </DialogDescription>
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                  <FileWarning className="size-5" />
+                </span>
+                <div>
+                  <DialogTitle>{editingReport ? "Edit Incident Report" : "Add Incident Report"}</DialogTitle>
+                  <DialogDescription>
+                    {editingReport
+                      ? "Update the details of this incident."
+                      : "Log the details of a workplace accident."}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
 
-            <form onSubmit={handleSubmit} className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="employeeName">Employee Name</Label>
-                <Input
-                  id="employeeName"
-                  list="employee-names"
-                  placeholder="Juan Dela Cruz"
-                  value={form.employeeName}
-                  onChange={(event) => updateField("employeeName", event.target.value)}
-                  required
-                />
-                <datalist id="employee-names">
-                  {employees.map((employee) => (
-                    <option key={employee.id} value={employee.name} />
-                  ))}
-                </datalist>
-              </div>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto px-1 py-0.5">
+                <div className="flex flex-col gap-3">
+                  <SectionLabel icon={Users}>Employee</SectionLabel>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="age">Age</Label>
-                  <Input
-                    id="age"
-                    type="number"
-                    min={16}
-                    max={100}
-                    value={form.age}
-                    onChange={(event) => updateField("age", event.target.value)}
-                    required
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="gender">Gender</Label>
-                  <Select
-                    items={GENDER_OPTIONS}
-                    value={form.gender}
-                    onValueChange={(value) => updateField("gender", value ?? "male")}
-                  >
-                    <SelectTrigger id="gender" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {GENDER_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="employeeName">Employee Name</Label>
+                    <Input
+                      id="employeeName"
+                      list="employee-names"
+                      placeholder="Juan Dela Cruz"
+                      value={form.employeeName}
+                      onChange={(event) => updateField("employeeName", event.target.value)}
+                      required
+                    />
+                    <datalist id="employee-names">
+                      {employees.map((employee) => (
+                        <option key={employee.id} value={employee.name} />
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </datalist>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="age">Age</Label>
+                      <Input
+                        id="age"
+                        type="number"
+                        min={16}
+                        max={100}
+                        value={form.age}
+                        onChange={(event) => updateField("age", event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="gender">Gender</Label>
+                      <Select
+                        items={GENDER_OPTIONS}
+                        value={form.gender}
+                        onValueChange={(value) => updateField("gender", value ?? "male")}
+                      >
+                        <SelectTrigger id="gender" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GENDER_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="affectedBodyPart">Affected Body Part</Label>
-                  <Input
-                    id="affectedBodyPart"
-                    placeholder="Left hand"
-                    value={form.affectedBodyPart}
-                    onChange={(event) => updateField("affectedBodyPart", event.target.value)}
-                    required
-                  />
+                <Separator />
+
+                <div className="flex flex-col gap-3">
+                  <SectionLabel icon={TriangleAlert}>Incident Details</SectionLabel>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="affectedBodyPart">Affected Body Part</Label>
+                      <Input
+                        id="affectedBodyPart"
+                        placeholder="Left hand"
+                        value={form.affectedBodyPart}
+                        onChange={(event) => updateField("affectedBodyPart", event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="natureOfInjury">Nature of Injury</Label>
+                      <Input
+                        id="natureOfInjury"
+                        placeholder="Cut, sprain, burn…"
+                        value={form.natureOfInjury}
+                        onChange={(event) => updateField("natureOfInjury", event.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="accidentDate">Date of Accident</Label>
+                      <Input
+                        id="accidentDate"
+                        type="date"
+                        value={form.accidentDate}
+                        onChange={(event) => updateField("accidentDate", event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="accidentTime">Time of Accident</Label>
+                      <Input
+                        id="accidentTime"
+                        type="time"
+                        value={form.accidentTime}
+                        onChange={(event) => updateField("accidentTime", event.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="location">Location of Accident</Label>
+                    <Input
+                      id="location"
+                      placeholder="Warehouse Floor 2"
+                      value={form.location}
+                      onChange={(event) => updateField("location", event.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="description">Incident Description</Label>
+                    <Textarea
+                      id="description"
+                      placeholder="What happened"
+                      value={form.description}
+                      onChange={(event) => updateField("description", event.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="natureOfInjury">Nature of Injury</Label>
-                  <Input
-                    id="natureOfInjury"
-                    placeholder="Cut, sprain, burn…"
-                    value={form.natureOfInjury}
-                    onChange={(event) => updateField("natureOfInjury", event.target.value)}
-                    required
-                  />
+
+                <Separator />
+
+                <div className="flex flex-col gap-3">
+                  <SectionLabel icon={Stethoscope}>Treatment &amp; Sign-off</SectionLabel>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="treatmentPerformed">Medical Treatment Performed</Label>
+                    <Textarea
+                      id="treatmentPerformed"
+                      placeholder="Treatment given"
+                      value={form.treatmentPerformed}
+                      onChange={(event) => updateField("treatmentPerformed", event.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="nurseName">Nurse Name</Label>
+                    <Input
+                      id="nurseName"
+                      placeholder="Nurse Joy"
+                      value={form.nurseName}
+                      onChange={(event) => updateField("nurseName", event.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label>Nurse Signature</Label>
+                    <SignaturePad
+                      key={editingReport?.id ?? "new"}
+                      ref={signaturePadRef}
+                      initialImage={editingReport?.nurseSignature ?? null}
+                    />
+                  </div>
                 </div>
+
+                {formError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    {formError}
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="accidentDate">Date of Accident</Label>
-                  <Input
-                    id="accidentDate"
-                    type="date"
-                    value={form.accidentDate}
-                    onChange={(event) => updateField("accidentDate", event.target.value)}
-                    required
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="accidentTime">Time of Accident</Label>
-                  <Input
-                    id="accidentTime"
-                    type="time"
-                    value={form.accidentTime}
-                    onChange={(event) => updateField("accidentTime", event.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="location">Location of Accident</Label>
-                <Input
-                  id="location"
-                  placeholder="Warehouse Floor 2"
-                  value={form.location}
-                  onChange={(event) => updateField("location", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="description">Incident Description</Label>
-                <Textarea
-                  id="description"
-                  placeholder="What happened"
-                  value={form.description}
-                  onChange={(event) => updateField("description", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="treatmentPerformed">Medical Treatment Performed</Label>
-                <Textarea
-                  id="treatmentPerformed"
-                  placeholder="Treatment given"
-                  value={form.treatmentPerformed}
-                  onChange={(event) => updateField("treatmentPerformed", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="nurseName">Nurse Name</Label>
-                <Input
-                  id="nurseName"
-                  placeholder="Nurse Joy"
-                  value={form.nurseName}
-                  onChange={(event) => updateField("nurseName", event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label>Nurse Signature</Label>
-                <SignaturePad
-                  key={editingReport?.id ?? "new"}
-                  ref={signaturePadRef}
-                  initialImage={editingReport?.nurseSignature ?? null}
-                />
-              </div>
-
-              {formError && (
-                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {formError}
-                </div>
-              )}
-
-              <DialogFooter className="-mx-1">
+              <DialogFooter>
                 <DialogClose render={<Button type="button" variant="outline" disabled={saving} />}>
                   Cancel
                 </DialogClose>
@@ -852,11 +882,18 @@ export default function IncidentReports() {
           {viewingReport && (
             <>
               <DialogHeader>
-                <DialogTitle>Incident Report</DialogTitle>
-                <DialogDescription>
-                  {viewingReport.employeeName} · {formatDate(viewingReport.accidentDate)} ·{" "}
-                  {formatTime(viewingReport.accidentTime)}
-                </DialogDescription>
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                    <FileWarning className="size-5" />
+                  </span>
+                  <div>
+                    <DialogTitle>Incident Report</DialogTitle>
+                    <DialogDescription>
+                      {viewingReport.employeeName} · {formatDate(viewingReport.accidentDate)} ·{" "}
+                      {formatTime(viewingReport.accidentTime)}
+                    </DialogDescription>
+                  </div>
+                </div>
               </DialogHeader>
 
               <div className="max-h-[70vh] overflow-y-auto pr-1">
@@ -951,6 +988,15 @@ export default function IncidentReports() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+function SectionLabel({ icon: Icon, children }: { icon: typeof Users; children: string }) {
+  return (
+    <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <Icon className="size-3.5" />
+      {children}
     </div>
   )
 }
