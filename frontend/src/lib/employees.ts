@@ -9,6 +9,12 @@ export interface Employee {
   lastVisitDate: string | null
 }
 
+export interface EmployeeVisitationMedicineEntry {
+  medicineId: number
+  medicineName: string | null
+  quantity: number
+}
+
 export interface EmployeeVisitationEntry {
   id: number
   date: string
@@ -16,8 +22,7 @@ export interface EmployeeVisitationEntry {
   complaint: string
   assessment: string
   remarks: string
-  medicineName: string | null
-  quantity: number | null
+  medicines: EmployeeVisitationMedicineEntry[]
 }
 
 export interface EmployeeBpEntry {

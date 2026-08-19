@@ -25,9 +25,11 @@ class VisitationResource extends JsonResource
             'complaint' => $this->complaint,
             'assessment' => $this->assessment,
             'remarks' => $this->remarks,
-            'medicineId' => $this->medicine_id,
-            'medicineName' => $this->medicine?->name,
-            'quantity' => $this->quantity,
+            'medicines' => $this->medicines->map(fn ($line) => [
+                'medicineId' => $line->medicine_id,
+                'medicineName' => $line->medicine?->name,
+                'quantity' => $line->quantity,
+            ]),
             'employeeId' => $this->employee_id,
         ];
     }

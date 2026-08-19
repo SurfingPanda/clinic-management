@@ -7,15 +7,6 @@ export interface DashboardStats {
   reorderCount: number
 }
 
-export interface DashboardVisitation {
-  id: number
-  date: string
-  patientName: string
-  department: string
-  medicineName: string | null
-  employeeId: number | null
-}
-
 export interface DashboardReorderItem {
   id: number
   name: string
@@ -35,7 +26,6 @@ export interface DashboardBpAlert {
 
 export interface DashboardData {
   stats: DashboardStats
-  recentVisitations: DashboardVisitation[]
   reorderItems: DashboardReorderItem[]
   recentBpAlerts: DashboardBpAlert[]
 }

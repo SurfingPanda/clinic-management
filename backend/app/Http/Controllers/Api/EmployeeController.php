@@ -76,7 +76,7 @@ class EmployeeController extends Controller
      */
     public function show(Employee $employee)
     {
-        $visitations = Visitation::with('medicine')
+        $visitations = Visitation::with('medicines.medicine')
             ->where('employee_id', $employee->id)
             ->latest('date')->latest('id')->get();
 
@@ -105,8 +105,11 @@ class EmployeeController extends Controller
                 'complaint' => $visitation->complaint,
                 'assessment' => $visitation->assessment,
                 'remarks' => $visitation->remarks,
-                'medicineName' => $visitation->medicine?->name,
-                'quantity' => $visitation->quantity,
+                'medicines' => $visitation->medicines->map(fn ($line) => [
+                    'medicineId' => $line->medicine_id,
+                    'medicineName' => $line->medicine?->name,
+                    'quantity' => $line->quantity,
+                ]),
             ]),
             'bpRecords' => $bpRecords->map(fn (BloodPressureRecord $record) => [
                 'id' => $record->id,

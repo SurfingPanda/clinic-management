@@ -342,7 +342,11 @@ export default function Reports() {
                                   {visitation.patientName}
                                 </TableCell>
                                 <TableCell>{visitation.department}</TableCell>
-                                <TableCell>{visitation.medicineName ?? "—"}</TableCell>
+                                <TableCell>
+                                  {visitation.medicines.length > 0
+                                    ? visitation.medicines.map((line) => line.medicineName ?? "Unknown").join(", ")
+                                    : "—"}
+                                </TableCell>
                               </TableRow>
                             ))}
                           </TableBody>

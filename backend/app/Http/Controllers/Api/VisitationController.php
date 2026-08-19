@@ -7,6 +7,7 @@ use App\Http\Resources\VisitationResource;
 use App\Models\Employee;
 use App\Models\Medicine;
 use App\Models\Visitation;
+use App\Models\VisitationMedicine;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class VisitationController extends Controller
      */
     public function index()
     {
-        $visitations = Visitation::with('medicine')
+        $visitations = Visitation::with('medicines.medicine')
             ->latest('date')->latest('time')->latest('id')->get();
 
         return VisitationResource::collection($visitations);
@@ -30,44 +31,9 @@ class VisitationController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'date' => ['required', 'date'],
-            'time' => ['required', 'date_format:H:i'],
-            'patientName' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:255'],
-            'complaint' => ['required', 'string'],
-            'assessment' => ['required', 'string'],
-            'remarks' => ['required', 'string'],
-            'medicineId' => ['nullable', 'integer', 'exists:medicines,id'],
-            'quantity' => ['required_with:medicineId', 'nullable', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validate($this->rules());
 
         $visitation = DB::transaction(function () use ($validated) {
-            if (! empty($validated['medicineId'])) {
-                $medicine = Medicine::where('id', $validated['medicineId'])->lockForUpdate()->first();
-
-                if ($medicine->isExpired()) {
-                    throw ValidationException::withMessages([
-                        'medicineId' => ["{$medicine->name} expired on {$medicine->expiry_date->toDateString()} and can't be dispensed."],
-                    ]);
-                }
-
-                if ($medicine->stock < $validated['quantity']) {
-                    throw ValidationException::withMessages([
-                        'quantity' => ["Not enough stock for {$medicine->name}. Available: {$medicine->stock}."],
-                    ]);
-                }
-
-                $medicine->decrement('stock', $validated['quantity']);
-
-                AuditLogger::log(
-                    'dispensed',
-                    'Medicine',
-                    $medicine->id,
-                    "Dispensed {$validated['quantity']} {$medicine->unit} of \"{$medicine->name}\" for visitation ({$validated['patientName']})"
-                );
-            }
-
             $employee = Employee::resolve($validated['patientName'], $validated['department']);
 
             $visitation = Visitation::create([
@@ -78,10 +44,10 @@ class VisitationController extends Controller
                 'complaint' => $validated['complaint'],
                 'assessment' => $validated['assessment'],
                 'remarks' => $validated['remarks'],
-                'medicine_id' => $validated['medicineId'] ?? null,
-                'quantity' => ! empty($validated['medicineId']) ? $validated['quantity'] : null,
                 'employee_id' => $employee->id,
             ]);
+
+            $this->dispenseMedicines($visitation, $validated['medicines'] ?? []);
 
             AuditLogger::log(
                 'created',
@@ -93,7 +59,7 @@ class VisitationController extends Controller
             return $visitation;
         });
 
-        return (new VisitationResource($visitation->load('medicine')))->response()->setStatusCode(201);
+        return (new VisitationResource($visitation->load('medicines.medicine')))->response()->setStatusCode(201);
     }
 
     /**
@@ -101,62 +67,11 @@ class VisitationController extends Controller
      */
     public function update(Request $request, Visitation $visitation)
     {
-        $validated = $request->validate([
-            'date' => ['required', 'date'],
-            'time' => ['required', 'date_format:H:i'],
-            'patientName' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:255'],
-            'complaint' => ['required', 'string'],
-            'assessment' => ['required', 'string'],
-            'remarks' => ['required', 'string'],
-            'medicineId' => ['nullable', 'integer', 'exists:medicines,id'],
-            'quantity' => ['required_with:medicineId', 'nullable', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validate($this->rules());
 
         DB::transaction(function () use ($validated, $visitation) {
-            $oldMedicineId = $visitation->medicine_id;
-            $oldQuantity = $visitation->quantity;
-            $newMedicineId = $validated['medicineId'] ?? null;
-            $newQuantity = ! empty($validated['medicineId']) ? $validated['quantity'] : null;
-
-            if ($oldMedicineId != $newMedicineId || $oldQuantity != $newQuantity) {
-                if ($oldMedicineId) {
-                    $oldMedicine = Medicine::where('id', $oldMedicineId)->lockForUpdate()->first();
-                    $oldMedicine->increment('stock', $oldQuantity ?? 0);
-
-                    AuditLogger::log(
-                        'restocked',
-                        'Medicine',
-                        $oldMedicine->id,
-                        "Restocked {$oldQuantity} {$oldMedicine->unit} of \"{$oldMedicine->name}\" (visitation #{$visitation->id} updated)"
-                    );
-                }
-
-                if ($newMedicineId) {
-                    $medicine = Medicine::where('id', $newMedicineId)->lockForUpdate()->first();
-
-                    if ($medicine->isExpired()) {
-                        throw ValidationException::withMessages([
-                            'medicineId' => ["{$medicine->name} expired on {$medicine->expiry_date->toDateString()} and can't be dispensed."],
-                        ]);
-                    }
-
-                    if ($medicine->stock < $newQuantity) {
-                        throw ValidationException::withMessages([
-                            'quantity' => ["Not enough stock for {$medicine->name}. Available: {$medicine->stock}."],
-                        ]);
-                    }
-
-                    $medicine->decrement('stock', $newQuantity);
-
-                    AuditLogger::log(
-                        'dispensed',
-                        'Medicine',
-                        $medicine->id,
-                        "Dispensed {$newQuantity} {$medicine->unit} of \"{$medicine->name}\" for visitation #{$visitation->id}"
-                    );
-                }
-            }
+            $this->restockMedicines($visitation);
+            $this->dispenseMedicines($visitation, $validated['medicines'] ?? [], forUpdate: true);
 
             $employee = Employee::resolve($validated['patientName'], $validated['department']);
 
@@ -168,8 +83,6 @@ class VisitationController extends Controller
                 'complaint' => $validated['complaint'],
                 'assessment' => $validated['assessment'],
                 'remarks' => $validated['remarks'],
-                'medicine_id' => $newMedicineId,
-                'quantity' => $newQuantity,
                 'employee_id' => $employee->id,
             ]);
 
@@ -181,6 +94,90 @@ class VisitationController extends Controller
             );
         });
 
-        return new VisitationResource($visitation->load('medicine'));
+        return new VisitationResource($visitation->load('medicines.medicine'));
+    }
+
+    /**
+     * Return every currently dispensed medicine on this visitation back to
+     * stock, then remove the dispense records, so it can be re-dispensed
+     * from a clean slate on update.
+     */
+    private function restockMedicines(Visitation $visitation): void
+    {
+        foreach ($visitation->medicines()->get() as $line) {
+            if ($line->medicine_id === null) {
+                continue;
+            }
+
+            $medicine = Medicine::where('id', $line->medicine_id)->lockForUpdate()->first();
+            $medicine->increment('stock', $line->quantity);
+
+            AuditLogger::log(
+                'restocked',
+                'Medicine',
+                $medicine->id,
+                "Restocked {$line->quantity} {$medicine->unit} of \"{$medicine->name}\" (visitation #{$visitation->id} updated)"
+            );
+        }
+
+        $visitation->medicines()->delete();
+    }
+
+    /**
+     * @param  array<int, array{medicineId: int, quantity: int}>  $medicines
+     */
+    private function dispenseMedicines(Visitation $visitation, array $medicines, bool $forUpdate = false): void
+    {
+        foreach ($medicines as $line) {
+            $medicine = Medicine::where('id', $line['medicineId'])->lockForUpdate()->first();
+
+            if ($medicine->isExpired()) {
+                throw ValidationException::withMessages([
+                    'medicines' => ["{$medicine->name} expired on {$medicine->expiry_date->toDateString()} and can't be dispensed."],
+                ]);
+            }
+
+            if ($medicine->stock < $line['quantity']) {
+                throw ValidationException::withMessages([
+                    'medicines' => ["Not enough stock for {$medicine->name}. Available: {$medicine->stock}."],
+                ]);
+            }
+
+            $medicine->decrement('stock', $line['quantity']);
+
+            VisitationMedicine::create([
+                'visitation_id' => $visitation->id,
+                'medicine_id' => $medicine->id,
+                'quantity' => $line['quantity'],
+            ]);
+
+            AuditLogger::log(
+                'dispensed',
+                'Medicine',
+                $medicine->id,
+                $forUpdate
+                    ? "Dispensed {$line['quantity']} {$medicine->unit} of \"{$medicine->name}\" for visitation #{$visitation->id}"
+                    : "Dispensed {$line['quantity']} {$medicine->unit} of \"{$medicine->name}\" for visitation ({$visitation->patient_name})"
+            );
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        return [
+            'date' => ['required', 'date'],
+            'time' => ['required', 'date_format:H:i'],
+            'patientName' => ['required', 'string', 'max:255'],
+            'department' => ['required', 'string', 'max:255'],
+            'complaint' => ['required', 'string'],
+            'assessment' => ['required', 'string'],
+            'remarks' => ['required', 'string'],
+            'medicines' => ['array'],
+            'medicines.*.medicineId' => ['required', 'integer', 'exists:medicines,id'],
+            'medicines.*.quantity' => ['required', 'integer', 'min:1'],
+        ];
     }
 }

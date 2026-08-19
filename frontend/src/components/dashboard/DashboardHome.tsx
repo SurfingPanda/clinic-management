@@ -449,13 +449,17 @@ export default function DashboardHome() {
                               <TableCell>{visitation.department}</TableCell>
                               <TableCell>{visitation.complaint}</TableCell>
                               <TableCell>
-                                {visitation.medicineName ? (
+                                {visitation.medicines.length > 0 ? (
                                   <Badge variant="secondary">Treated</Badge>
                                 ) : (
                                   <Badge variant="outline">Recorded</Badge>
                                 )}
                               </TableCell>
-                              <TableCell>{visitation.medicineName ?? "—"}</TableCell>
+                              <TableCell>
+                                {visitation.medicines.length > 0
+                                  ? visitation.medicines.map((line) => line.medicineName ?? "Unknown").join(", ")
+                                  : "—"}
+                              </TableCell>
                             </TableRow>
                           ))}
                         </TableBody>

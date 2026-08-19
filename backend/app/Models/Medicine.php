@@ -50,21 +50,22 @@ class Medicine extends Model
 
     public function visitations(): HasMany
     {
-        return $this->hasMany(Visitation::class);
+        return $this->hasMany(VisitationMedicine::class);
     }
 
     /**
      * All medicines ordered by name, each annotated with forecast attributes
      * (avg_daily_usage, days_remaining, reorder_soon) computed from trailing
-     * usage in the visitations table.
+     * usage in the visitation_medicines table.
      */
     public static function allWithForecast(): Collection
     {
-        $usage = Visitation::query()
-            ->select('medicine_id', DB::raw('SUM(quantity) as total_used'))
-            ->whereNotNull('medicine_id')
-            ->where('date', '>=', now()->subDays(self::FORECAST_WINDOW_DAYS)->toDateString())
-            ->groupBy('medicine_id')
+        $usage = VisitationMedicine::query()
+            ->join('visitations', 'visitations.id', '=', 'visitation_medicines.visitation_id')
+            ->select('visitation_medicines.medicine_id', DB::raw('SUM(visitation_medicines.quantity) as total_used'))
+            ->whereNotNull('visitation_medicines.medicine_id')
+            ->where('visitations.date', '>=', now()->subDays(self::FORECAST_WINDOW_DAYS)->toDateString())
+            ->groupBy('visitation_medicines.medicine_id')
             ->pluck('total_used', 'medicine_id');
 
         return static::orderBy('name')->get()->each(function (self $medicine) use ($usage) {

@@ -64,24 +64,23 @@ class DemoDataSeeder extends Seeder
         $medicine = fn (string $name) => Medicine::where('name', $name)->first();
 
         $rows = [
-            ['emp' => 0, 'days' => 0, 'time' => '10:14', 'complaint' => 'Eye irritation', 'assessment' => 'Mild conjunctival redness, no discharge.', 'remarks' => 'Advised to avoid rubbing, recheck if it persists.', 'medicine' => null, 'qty' => null],
-            ['emp' => 1, 'days' => 0, 'time' => '09:55', 'complaint' => 'Headache, dizziness', 'assessment' => 'BP within normal range, likely tension headache.', 'remarks' => 'Advised rest and hydration.', 'medicine' => 'Paracetamol 500mg', 'qty' => 2],
-            ['emp' => 2, 'days' => 0, 'time' => '09:41', 'complaint' => 'Cut on left hand', 'assessment' => 'Shallow laceration, bleeding controlled.', 'remarks' => 'Wound cleaned and dressed; incident report filed.', 'medicine' => 'Povidone-Iodine Solution', 'qty' => 1],
-            ['emp' => 3, 'days' => 1, 'time' => '13:20', 'complaint' => 'Fever, 38.2 °C', 'assessment' => 'Low-grade fever, no other symptoms.', 'remarks' => 'Sent home to rest, advised to return if fever persists.', 'medicine' => 'Paracetamol 500mg', 'qty' => 2],
-            ['emp' => 4, 'days' => 1, 'time' => '08:41', 'complaint' => 'Routine BP check', 'assessment' => 'Reading within normal range.', 'remarks' => 'No follow-up needed.', 'medicine' => null, 'qty' => null],
-            ['emp' => 5, 'days' => 2, 'time' => '11:05', 'complaint' => 'Allergic rhinitis', 'assessment' => 'Sneezing and nasal congestion, no fever.', 'remarks' => 'Given antihistamine, advised to monitor.', 'medicine' => 'Cetirizine 10mg', 'qty' => 1],
-            ['emp' => 6, 'days' => 3, 'time' => '14:30', 'complaint' => 'Stomach ache', 'assessment' => 'Mild cramping, no vomiting.', 'remarks' => 'Given medication, advised bland diet.', 'medicine' => 'Loperamide 2mg', 'qty' => 2],
-            ['emp' => 7, 'days' => 4, 'time' => '10:00', 'complaint' => 'Minor burn on forearm', 'assessment' => 'First-degree burn, small area.', 'remarks' => 'Cooled and dressed the wound.', 'medicine' => 'Band-Aid (box)', 'qty' => 1],
-            ['emp' => 8, 'days' => 5, 'time' => '15:12', 'complaint' => 'Back pain', 'assessment' => 'Muscular strain, likely from lifting.', 'remarks' => 'Advised rest and proper lifting technique.', 'medicine' => 'Ibuprofen 200mg', 'qty' => 2],
-            ['emp' => 9, 'days' => 6, 'time' => '09:15', 'complaint' => 'Sore throat', 'assessment' => 'Mild pharyngeal redness, no fever.', 'remarks' => 'Advised warm fluids and rest.', 'medicine' => 'Amoxicillin 500mg', 'qty' => 3],
+            ['emp' => 0, 'days' => 0, 'time' => '10:14', 'complaint' => 'Eye irritation', 'assessment' => 'Mild conjunctival redness, no discharge.', 'remarks' => 'Advised to avoid rubbing, recheck if it persists.', 'medicines' => []],
+            ['emp' => 1, 'days' => 0, 'time' => '09:55', 'complaint' => 'Headache, dizziness', 'assessment' => 'BP within normal range, likely tension headache.', 'remarks' => 'Advised rest and hydration.', 'medicines' => [['name' => 'Paracetamol 500mg', 'qty' => 2]]],
+            ['emp' => 2, 'days' => 0, 'time' => '09:41', 'complaint' => 'Cut on left hand', 'assessment' => 'Shallow laceration, bleeding controlled.', 'remarks' => 'Wound cleaned and dressed; incident report filed.', 'medicines' => [['name' => 'Povidone-Iodine Solution', 'qty' => 1]]],
+            ['emp' => 3, 'days' => 1, 'time' => '13:20', 'complaint' => 'Fever, 38.2 °C', 'assessment' => 'Low-grade fever, no other symptoms.', 'remarks' => 'Sent home to rest, advised to return if fever persists.', 'medicines' => [['name' => 'Paracetamol 500mg', 'qty' => 2]]],
+            ['emp' => 4, 'days' => 1, 'time' => '08:41', 'complaint' => 'Routine BP check', 'assessment' => 'Reading within normal range.', 'remarks' => 'No follow-up needed.', 'medicines' => []],
+            ['emp' => 5, 'days' => 2, 'time' => '11:05', 'complaint' => 'Allergic rhinitis', 'assessment' => 'Sneezing and nasal congestion, no fever.', 'remarks' => 'Given antihistamine, advised to monitor.', 'medicines' => [['name' => 'Cetirizine 10mg', 'qty' => 1]]],
+            ['emp' => 6, 'days' => 3, 'time' => '14:30', 'complaint' => 'Stomach ache', 'assessment' => 'Mild cramping, no vomiting.', 'remarks' => 'Given medication, advised bland diet.', 'medicines' => [['name' => 'Loperamide 2mg', 'qty' => 2]]],
+            ['emp' => 7, 'days' => 4, 'time' => '10:00', 'complaint' => 'Minor burn on forearm', 'assessment' => 'First-degree burn, small area.', 'remarks' => 'Cooled and dressed the wound.', 'medicines' => [['name' => 'Band-Aid (box)', 'qty' => 1]]],
+            ['emp' => 8, 'days' => 5, 'time' => '15:12', 'complaint' => 'Back pain', 'assessment' => 'Muscular strain, likely from lifting.', 'remarks' => 'Advised rest and proper lifting technique.', 'medicines' => [['name' => 'Ibuprofen 200mg', 'qty' => 2]]],
+            ['emp' => 9, 'days' => 6, 'time' => '09:15', 'complaint' => 'Sore throat', 'assessment' => 'Mild pharyngeal redness, no fever.', 'remarks' => 'Advised warm fluids and rest.', 'medicines' => [['name' => 'Amoxicillin 500mg', 'qty' => 3], ['name' => 'Paracetamol 500mg', 'qty' => 2]]],
         ];
 
         foreach ($rows as $row) {
             $date = Carbon::today()->subDays($row['days']);
             $employee = $employees[$row['emp']];
-            $medicineModel = $row['medicine'] ? $medicine($row['medicine']) : null;
 
-            Visitation::create([
+            $visitation = Visitation::create([
                 'date' => $date->toDateString(),
                 'time' => $row['time'],
                 'patient_name' => $employee->name,
@@ -89,10 +88,21 @@ class DemoDataSeeder extends Seeder
                 'complaint' => $row['complaint'],
                 'assessment' => $row['assessment'],
                 'remarks' => $row['remarks'],
-                'medicine_id' => $medicineModel?->id,
-                'quantity' => $medicineModel ? $row['qty'] : null,
                 'employee_id' => $employee->id,
             ]);
+
+            foreach ($row['medicines'] as $line) {
+                $medicineModel = $medicine($line['name']);
+
+                if ($medicineModel === null) {
+                    continue;
+                }
+
+                $visitation->medicines()->create([
+                    'medicine_id' => $medicineModel->id,
+                    'quantity' => $line['qty'],
+                ]);
+            }
         }
     }
 

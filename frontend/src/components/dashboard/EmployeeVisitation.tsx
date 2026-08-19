@@ -60,9 +60,13 @@ import { findSuggestedMedicine, getComplaintSuggestion } from "@/lib/complaintSu
 const NO_MEDICINE = "none"
 const ITEMS_PER_PAGE = 10
 
-type FormState = Omit<VisitationInput, "medicineId" | "quantity"> & {
+interface MedicineLine {
   medicineId: string
   quantity: string
+}
+
+type FormState = Omit<VisitationInput, "medicines"> & {
+  medicines: MedicineLine[]
 }
 
 const EMPTY_FORM: FormState = {
@@ -73,8 +77,7 @@ const EMPTY_FORM: FormState = {
   complaint: "",
   assessment: "",
   remarks: "",
-  medicineId: NO_MEDICINE,
-  quantity: "",
+  medicines: [],
 }
 
 function getCurrentDate() {
@@ -119,9 +122,12 @@ function exportToXlsx(records: VisitationRecord[]) {
     "Department / Designation": record.department,
     "Complaint / Visit": record.complaint,
     Assessment: record.assessment,
-    Medicine: record.medicineName
-      ? `${record.medicineName}${record.quantity ? ` ×${record.quantity}` : ""}`
-      : "—",
+    Medicine:
+      record.medicines.length > 0
+        ? record.medicines
+            .map((line) => `${line.medicineName ?? "Unknown"}${line.quantity ? ` ×${line.quantity}` : ""}`)
+            .join(", ")
+        : "—",
     "Intervention / Remarks": record.remarks,
   }))
 
@@ -231,12 +237,28 @@ export default function EmployeeVisitation() {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  const selectedMedicine = medicines.find((medicine) => String(medicine.id) === form.medicineId)
+  function addMedicineLine() {
+    setForm((prev) => ({
+      ...prev,
+      medicines: [...prev.medicines, { medicineId: NO_MEDICINE, quantity: "" }],
+    }))
+  }
 
-  const medicineOptions = [
-    { value: NO_MEDICINE, label: "None" },
-    ...medicines.map((medicine) => ({ value: String(medicine.id), label: medicine.name })),
-  ]
+  function removeMedicineLine(index: number) {
+    setForm((prev) => ({
+      ...prev,
+      medicines: prev.medicines.filter((_, i) => i !== index),
+    }))
+  }
+
+  function updateMedicineLine<K extends keyof MedicineLine>(index: number, field: K, value: MedicineLine[K]) {
+    setForm((prev) => ({
+      ...prev,
+      medicines: prev.medicines.map((line, i) => (i === index ? { ...line, [field]: value } : line)),
+    }))
+  }
+
+  const medicineOptions = medicines.map((medicine) => ({ value: String(medicine.id), label: medicine.name }))
 
   const complaintSuggestion = getComplaintSuggestion(form.complaint)
   const suggestedMedicine = complaintSuggestion
@@ -248,8 +270,17 @@ export default function EmployeeVisitation() {
     updateField("assessment", complaintSuggestion.assessment)
     updateField("remarks", complaintSuggestion.remarks)
     if (suggestedMedicine) {
-      updateField("medicineId", String(suggestedMedicine.id))
-      updateField("quantity", String(complaintSuggestion.quantity))
+      setForm((prev) => {
+        const alreadyAdded = prev.medicines.some((line) => line.medicineId === String(suggestedMedicine.id))
+        if (alreadyAdded) return prev
+        return {
+          ...prev,
+          medicines: [
+            ...prev.medicines,
+            { medicineId: String(suggestedMedicine.id), quantity: String(complaintSuggestion.quantity) },
+          ],
+        }
+      })
     }
     setSuggestionDismissed(true)
   }
@@ -278,8 +309,10 @@ export default function EmployeeVisitation() {
       complaint: record.complaint,
       assessment: record.assessment,
       remarks: record.remarks,
-      medicineId: record.medicineId ? String(record.medicineId) : NO_MEDICINE,
-      quantity: record.quantity ? String(record.quantity) : "",
+      medicines: record.medicines.map((line) => ({
+        medicineId: String(line.medicineId),
+        quantity: String(line.quantity),
+      })),
     })
     setFormError("")
     setSuggestionDismissed(true)
@@ -291,7 +324,10 @@ export default function EmployeeVisitation() {
     setSaving(true)
     setFormError("")
 
-    const hasMedicine = form.medicineId !== NO_MEDICINE
+    const medicineLines = form.medicines
+      .filter((line) => line.medicineId !== NO_MEDICINE && line.medicineId !== "")
+      .map((line) => ({ medicineId: Number(line.medicineId), quantity: Number(line.quantity) }))
+
     const payload: VisitationInput = {
       date: form.date,
       time: form.time,
@@ -300,8 +336,7 @@ export default function EmployeeVisitation() {
       complaint: form.complaint,
       assessment: form.assessment,
       remarks: form.remarks,
-      medicineId: hasMedicine ? Number(form.medicineId) : null,
-      quantity: hasMedicine ? Number(form.quantity) : null,
+      medicines: medicineLines,
     }
 
     try {
@@ -314,13 +349,12 @@ export default function EmployeeVisitation() {
       } else {
         const record = await addVisitation(payload)
         setRecords((prev) => [record, ...prev])
-        if (hasMedicine) {
+        if (medicineLines.length > 0) {
           setMedicines((prev) =>
-            prev.map((medicine) =>
-              medicine.id === payload.medicineId
-                ? { ...medicine, stock: medicine.stock - (payload.quantity ?? 0) }
-                : medicine
-            )
+            prev.map((medicine) => {
+              const dispensed = medicineLines.find((line) => line.medicineId === medicine.id)
+              return dispensed ? { ...medicine, stock: medicine.stock - dispensed.quantity } : medicine
+            })
           )
         }
       }
@@ -522,57 +556,86 @@ export default function EmployeeVisitation() {
                 <Separator />
 
                 <div className="flex flex-col gap-3">
-                  <SectionLabel icon={Pill}>Treatment</SectionLabel>
-
-                  <div className="grid grid-cols-2 gap-4 rounded-lg border border-border/60 bg-muted/30 p-3">
-                    <div className="flex flex-col gap-2">
-                      <Label htmlFor="medicine">Medicine given</Label>
-                      <Select
-                        items={medicineOptions}
-                        value={form.medicineId}
-                        onValueChange={(value) => {
-                          const nextValue = value ?? NO_MEDICINE
-                          updateField("medicineId", nextValue)
-                          if (nextValue === NO_MEDICINE) updateField("quantity", "")
-                        }}
-                      >
-                        <SelectTrigger id="medicine" className="w-full">
-                          <SelectValue placeholder="None" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NO_MEDICINE}>None</SelectItem>
-                          {medicines.map((medicine) => (
-                            <SelectItem
-                              key={medicine.id}
-                              value={String(medicine.id)}
-                              disabled={medicine.stock <= 0 || medicine.isExpired}
-                            >
-                              {medicine.name}{" "}
-                              {medicine.isExpired
-                                ? "(expired)"
-                                : `(${medicine.stock} in stock)`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {medicinesError && (
-                        <p className="text-xs text-destructive">{medicinesError}</p>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Label htmlFor="quantity">Quantity</Label>
-                      <Input
-                        id="quantity"
-                        type="number"
-                        min={1}
-                        max={selectedMedicine?.stock}
-                        value={form.quantity}
-                        onChange={(event) => updateField("quantity", event.target.value)}
-                        disabled={form.medicineId === NO_MEDICINE}
-                        required={form.medicineId !== NO_MEDICINE}
-                      />
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <SectionLabel icon={Pill}>Treatment</SectionLabel>
+                    <Button type="button" variant="outline" size="sm" onClick={addMedicineLine}>
+                      <Plus />
+                      Add Medicine
+                    </Button>
                   </div>
+
+                  {form.medicines.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-border/60 bg-muted/30 px-3 py-4 text-center text-sm text-muted-foreground">
+                      No medicine dispensed for this visit.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {form.medicines.map((line, index) => {
+                        const lineMedicine = medicines.find(
+                          (medicine) => String(medicine.id) === line.medicineId
+                        )
+                        return (
+                          <div
+                            key={index}
+                            className="grid grid-cols-[1fr_100px_auto] items-end gap-2 rounded-lg border border-border/60 bg-muted/30 p-3"
+                          >
+                            <div className="flex flex-col gap-2">
+                              <Label htmlFor={`medicine-${index}`}>Medicine given</Label>
+                              <Select
+                                items={medicineOptions}
+                                value={line.medicineId}
+                                onValueChange={(value) => {
+                                  updateMedicineLine(index, "medicineId", value ?? NO_MEDICINE)
+                                }}
+                              >
+                                <SelectTrigger id={`medicine-${index}`} className="w-full">
+                                  <SelectValue placeholder="Select medicine" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {medicines.map((medicine) => (
+                                    <SelectItem
+                                      key={medicine.id}
+                                      value={String(medicine.id)}
+                                      disabled={medicine.stock <= 0 || medicine.isExpired}
+                                    >
+                                      {medicine.name}{" "}
+                                      {medicine.isExpired
+                                        ? "(expired)"
+                                        : `(${medicine.stock} in stock)`}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <Label htmlFor={`quantity-${index}`}>Quantity</Label>
+                              <Input
+                                id={`quantity-${index}`}
+                                type="number"
+                                min={1}
+                                max={lineMedicine?.stock}
+                                value={line.quantity}
+                                onChange={(event) =>
+                                  updateMedicineLine(index, "quantity", event.target.value)
+                                }
+                                required
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Remove medicine"
+                              onClick={() => removeMedicineLine(index)}
+                            >
+                              <X />
+                            </Button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {medicinesError && <p className="text-xs text-destructive">{medicinesError}</p>}
                 </div>
 
                 {formError && (
@@ -717,8 +780,13 @@ export default function EmployeeVisitation() {
                     <TableCell className="max-w-56 whitespace-normal">{record.complaint}</TableCell>
                     <TableCell className="max-w-56 whitespace-normal">{record.assessment}</TableCell>
                     <TableCell className="whitespace-nowrap">
-                      {record.medicineName
-                        ? `${record.medicineName}${record.quantity ? ` ×${record.quantity}` : ""}`
+                      {record.medicines.length > 0
+                        ? record.medicines
+                            .map(
+                              (line) =>
+                                `${line.medicineName ?? "Unknown"}${line.quantity ? ` ×${line.quantity}` : ""}`
+                            )
+                            .join(", ")
                         : "—"}
                     </TableCell>
                     <TableCell className="max-w-56 whitespace-normal">{record.remarks}</TableCell>
@@ -812,10 +880,13 @@ export default function EmployeeVisitation() {
                   <FormField
                     label="Medicine"
                     value={
-                      viewingRecord.medicineName
-                        ? `${viewingRecord.medicineName}${
-                            viewingRecord.quantity ? ` ×${viewingRecord.quantity}` : ""
-                          }`
+                      viewingRecord.medicines.length > 0
+                        ? viewingRecord.medicines
+                            .map(
+                              (line) =>
+                                `${line.medicineName ?? "Unknown"}${line.quantity ? ` ×${line.quantity}` : ""}`
+                            )
+                            .join(", ")
                         : "—"
                     }
                   />

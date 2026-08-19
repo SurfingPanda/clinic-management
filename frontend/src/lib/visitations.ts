@@ -1,5 +1,11 @@
 import { API_URL, authHeaders, parseJsonError } from "@/lib/api"
 
+export interface VisitationMedicineEntry {
+  medicineId: number
+  medicineName: string | null
+  quantity: number
+}
+
 export interface VisitationRecord {
   id: number
   date: string
@@ -9,9 +15,7 @@ export interface VisitationRecord {
   complaint: string
   assessment: string
   remarks: string
-  medicineId: number | null
-  medicineName: string | null
-  quantity: number | null
+  medicines: VisitationMedicineEntry[]
   employeeId: number | null
 }
 
@@ -23,8 +27,7 @@ export interface VisitationInput {
   complaint: string
   assessment: string
   remarks: string
-  medicineId: number | null
-  quantity: number | null
+  medicines: { medicineId: number; quantity: number }[]
 }
 
 export async function getVisitations(): Promise<VisitationRecord[]> {

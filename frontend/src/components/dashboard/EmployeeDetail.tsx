@@ -537,14 +537,15 @@ function VisitationCard({ entry }: { entry: EmployeeDetailData["visitations"][nu
             <span className="text-muted-foreground">{entry.remarks}</span>
           </p>
         </div>
-        {entry.medicineName && (
+        {entry.medicines.length > 0 && (
           <div className="flex gap-2">
             <Pill className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <p>
               <span className="font-medium text-foreground">Medicine given: </span>
               <span className="text-muted-foreground">
-                {entry.medicineName}
-                {entry.quantity ? ` ×${entry.quantity}` : ""}
+                {entry.medicines
+                  .map((line) => `${line.medicineName ?? "Unknown"}${line.quantity ? ` ×${line.quantity}` : ""}`)
+                  .join(", ")}
               </span>
             </p>
           </div>
