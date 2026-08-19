@@ -1,10 +1,21 @@
-import { useState, type FormEvent } from "react"
-import { TriangleAlert, CircleCheck, UserRound, KeyRound } from "lucide-react"
+import { useEffect, useState, type FormEvent } from "react"
+import { useNavigate } from "react-router-dom"
+import {
+  TriangleAlert,
+  CircleCheck,
+  UserRound,
+  KeyRound,
+  Monitor,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { getCurrentUser, updateProfile, updatePassword, roleLabel } from "@/lib/auth"
+import { getCurrentUser, updateProfile, updatePassword, clearToken, roleLabel } from "@/lib/auth"
+import { getSessions, revokeSession, type Session } from "@/lib/sessions"
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again."
@@ -19,8 +30,21 @@ function initials(name: string) {
     .join("")
 }
 
+const SESSIONS_PER_PAGE = 5
+
+function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+}
+
 export default function AccountSettings() {
   const currentUser = getCurrentUser()
+  const navigate = useNavigate()
 
   const [name, setName] = useState(currentUser?.name ?? "")
   const [email, setEmail] = useState(currentUser?.email ?? "")
@@ -33,6 +57,52 @@ export default function AccountSettings() {
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [passwordError, setPasswordError] = useState("")
   const [passwordSuccess, setPasswordSuccess] = useState(false)
+
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [sessionsError, setSessionsError] = useState("")
+  const [revokingId, setRevokingId] = useState<number | null>(null)
+  const [sessionsPage, setSessionsPage] = useState(1)
+
+  function loadSessions() {
+    setSessionsLoading(true)
+    setSessionsError("")
+    getSessions()
+      .then(setSessions)
+      .catch((error: unknown) => setSessionsError(getErrorMessage(error)))
+      .finally(() => setSessionsLoading(false))
+  }
+
+  useEffect(() => {
+    loadSessions()
+  }, [])
+
+  const sessionsTotalPages = Math.max(1, Math.ceil(sessions.length / SESSIONS_PER_PAGE))
+  const paginatedSessions = sessions.slice(
+    (sessionsPage - 1) * SESSIONS_PER_PAGE,
+    sessionsPage * SESSIONS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setSessionsPage((prev) => Math.min(prev, sessionsTotalPages))
+  }, [sessionsTotalPages])
+
+  async function handleRevokeSession(session: Session) {
+    setRevokingId(session.id)
+    try {
+      await revokeSession(session.id)
+      if (session.isCurrent) {
+        clearToken()
+        navigate("/login")
+        return
+      }
+      setSessions((prev) => prev.filter((entry) => entry.id !== session.id))
+    } catch (error) {
+      setSessionsError(getErrorMessage(error))
+    } finally {
+      setRevokingId(null)
+    }
+  }
 
   async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -221,6 +291,109 @@ export default function AccountSettings() {
               </Button>
             </div>
           </form>
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-xl border border-border/60 bg-background p-5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Monitor className="size-4" />
+          </span>
+          <h3 className="font-heading text-base font-semibold text-foreground">
+            Active Sessions
+          </h3>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Devices currently signed in to your account. Log out of any you don't recognize.
+        </p>
+
+        <div className="mt-4">
+          {sessionsLoading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Loading sessions…</p>
+          ) : sessionsError ? (
+            <div className="flex flex-col items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="flex items-start gap-2">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                {sessionsError}
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={loadSessions}>
+                Try again
+              </Button>
+            </div>
+          ) : sessions.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No active sessions.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border/60">
+              {paginatedSessions.map((session) => (
+                <li
+                  key={session.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-foreground">
+                        {session.device}
+                      </span>
+                      {session.isCurrent && (
+                        <Badge variant="secondary" className="text-xs">
+                          This device
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {session.ipAddress ?? "Unknown IP"} · Last active{" "}
+                      {formatDateTime(session.lastActiveAt)}
+                    </p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={revokingId === session.id}
+                    onClick={() => handleRevokeSession(session)}
+                  >
+                    <LogOut />
+                    {revokingId === session.id
+                      ? "Logging out…"
+                      : session.isCurrent
+                        ? "Log out"
+                        : "Revoke"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!sessionsLoading && !sessionsError && sessions.length > 0 && sessionsTotalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between gap-4">
+              <p className="text-sm text-muted-foreground">
+                Page {sessionsPage} of {sessionsTotalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={sessionsPage === 1}
+                  onClick={() => setSessionsPage((prev) => Math.max(1, prev - 1))}
+                >
+                  <ChevronLeft />
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={sessionsPage === sessionsTotalPages}
+                  onClick={() => setSessionsPage((prev) => Math.min(sessionsTotalPages, prev + 1))}
+                >
+                  Next
+                  <ChevronRight />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\IncidentReportController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VisitationController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/me', [AuthController::class, 'updateProfile']);
     Route::put('/me/password', [AuthController::class, 'updatePassword']);
+    Route::get('/sessions', [SessionController::class, 'index']);
+    Route::delete('/sessions/{tokenId}', [SessionController::class, 'destroy']);
 
     Route::middleware('role:staff')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);

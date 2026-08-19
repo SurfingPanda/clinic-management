@@ -35,10 +35,14 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken('spa-token')->plainTextToken;
+        $newToken = $user->createToken('spa-token');
+        $newToken->accessToken->forceFill([
+            'ip_address' => $request->ip(),
+            'user_agent' => (string) $request->userAgent(),
+        ])->save();
 
         return response()->json([
-            'token' => $token,
+            'token' => $newToken->plainTextToken,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
