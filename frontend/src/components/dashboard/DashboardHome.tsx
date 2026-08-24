@@ -24,6 +24,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table"
+import { corporateHeaderRowClass, zebraRowClass } from "@/components/dashboard/table-kit"
 import { getDashboard, type DashboardData } from "@/lib/dashboard"
 import { getBloodPressureRecords, getBpCategory, type BloodPressureRecord } from "@/lib/bloodPressure"
 import { getVisitations, type VisitationRecord } from "@/lib/visitations"
@@ -418,52 +419,66 @@ export default function DashboardHome() {
                       <p className="text-sm text-muted-foreground">No visitations logged today.</p>
                     </div>
                   ) : (
-                    <div className="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-background">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Employee</TableHead>
-                            <TableHead>Department</TableHead>
-                            <TableHead>Complaint</TableHead>
-                            <TableHead>Disposition</TableHead>
-                            <TableHead>Medicine</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {todaysVisitations.slice(0, 5).map((visitation) => (
-                            <TableRow key={visitation.id}>
-                              <TableCell className="whitespace-nowrap">{formatDate(visitation.date)}</TableCell>
-                              <TableCell className="font-medium text-foreground">
-                                {visitation.employeeId ? (
-                                  <Link
-                                    to={`/dashboard/employees/${visitation.employeeId}`}
-                                    className="hover:text-primary hover:underline"
-                                  >
-                                    {visitation.patientName}
-                                  </Link>
-                                ) : (
-                                  visitation.patientName
-                                )}
-                              </TableCell>
-                              <TableCell>{visitation.department}</TableCell>
-                              <TableCell>{visitation.complaint}</TableCell>
-                              <TableCell>
-                                {visitation.medicines.length > 0 ? (
-                                  <Badge variant="secondary">Treated</Badge>
-                                ) : (
-                                  <Badge variant="outline">Recorded</Badge>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {visitation.medicines.length > 0
-                                  ? visitation.medicines.map((line) => line.medicineName ?? "Unknown").join(", ")
-                                  : "—"}
-                              </TableCell>
+                    <div className="mt-3 overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className={corporateHeaderRowClass}>
+                              <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Date
+                              </TableHead>
+                              <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Employee
+                              </TableHead>
+                              <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Department
+                              </TableHead>
+                              <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Complaint
+                              </TableHead>
+                              <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Disposition
+                              </TableHead>
+                              <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Medicine
+                              </TableHead>
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                          </TableHeader>
+                          <TableBody>
+                            {todaysVisitations.slice(0, 5).map((visitation, index) => (
+                              <TableRow key={visitation.id} className={zebraRowClass(index)}>
+                                <TableCell className="whitespace-nowrap">{formatDate(visitation.date)}</TableCell>
+                                <TableCell className="font-medium text-foreground">
+                                  {visitation.employeeId ? (
+                                    <Link
+                                      to={`/dashboard/employees/${visitation.employeeId}`}
+                                      className="hover:text-primary hover:underline"
+                                    >
+                                      {visitation.patientName}
+                                    </Link>
+                                  ) : (
+                                    visitation.patientName
+                                  )}
+                                </TableCell>
+                                <TableCell>{visitation.department}</TableCell>
+                                <TableCell>{visitation.complaint}</TableCell>
+                                <TableCell>
+                                  {visitation.medicines.length > 0 ? (
+                                    <Badge variant="secondary">Treated</Badge>
+                                  ) : (
+                                    <Badge variant="outline">Recorded</Badge>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  {visitation.medicines.length > 0
+                                    ? visitation.medicines.map((line) => line.medicineName ?? "Unknown").join(", ")
+                                    : "—"}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
                     </div>
                   )}
                   {todaysVisitations.length > 5 && (

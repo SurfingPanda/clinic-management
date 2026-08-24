@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { FileDown, Search, TriangleAlert, X, ChevronLeft, ChevronRight, History } from "lucide-react"
+import { FileDown, Search, TriangleAlert, X, History, SlidersHorizontal } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,9 +17,16 @@ import {
   TableHeader,
   TableBody,
   TableRow,
-  TableHead,
   TableCell,
 } from "@/components/ui/table"
+import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  TableRangeFooter,
+  toolbarOutlineButtonClass,
+} from "@/components/dashboard/table-kit"
 import {
   getAuditLogs,
   type AuditLogRecord,
@@ -28,6 +35,8 @@ import {
 } from "@/lib/auditLogs"
 
 const ITEMS_PER_PAGE = 7
+
+type SortColumn = "createdAt" | "userName" | "action" | "module" | "description"
 
 const ACTION_STYLES: Record<AuditLogAction, { label: string; className: string }> = {
   created: {
@@ -78,6 +87,21 @@ const MODULE_OPTIONS = [
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again."
+}
+
+function getSortValue(log: AuditLogRecord, column: SortColumn): string {
+  switch (column) {
+    case "createdAt":
+      return log.createdAt
+    case "userName":
+      return log.userName.toLowerCase()
+    case "action":
+      return ACTION_STYLES[log.action].label.toLowerCase()
+    case "module":
+      return MODULE_LABELS[log.module].toLowerCase()
+    case "description":
+      return log.description.toLowerCase()
+  }
 }
 
 function formatDateTime(iso: string) {
@@ -167,15 +191,22 @@ export default function AuditLogs() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / ITEMS_PER_PAGE))
-  const paginatedLogs = filteredLogs.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedLogs, handleSort } = useSortableTable<
+    AuditLogRecord,
+    SortColumn
+  >(filteredLogs, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedLogs.length / ITEMS_PER_PAGE))
+  const paginatedLogs = sortedLogs.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
+  const rangeStart = sortedLogs.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedLogs.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, dateFrom, dateTo, actionFilter, moduleFilter])
+  }, [search, dateFrom, dateTo, actionFilter, moduleFilter, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -196,15 +227,22 @@ export default function AuditLogs() {
         <Button
           type="button"
           variant="outline"
-          disabled={filteredLogs.length === 0}
-          onClick={() => exportToXlsx(filteredLogs)}
+          size="lg"
+          className={toolbarOutlineButtonClass}
+          disabled={sortedLogs.length === 0}
+          onClick={() => exportToXlsx(sortedLogs)}
         >
           <FileDown />
           Export to Excel
         </Button>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -216,7 +254,7 @@ export default function AuditLogs() {
               placeholder="Search description or user…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -230,7 +268,7 @@ export default function AuditLogs() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -243,7 +281,7 @@ export default function AuditLogs() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -256,7 +294,7 @@ export default function AuditLogs() {
             value={actionFilter}
             onValueChange={(value) => setActionFilter((value as typeof actionFilter) ?? "all")}
           >
-            <SelectTrigger id="action">
+            <SelectTrigger id="action" className="bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -278,7 +316,7 @@ export default function AuditLogs() {
             value={moduleFilter}
             onValueChange={(value) => setModuleFilter((value as typeof moduleFilter) ?? "all")}
           >
-            <SelectTrigger id="module">
+            <SelectTrigger id="module" className="bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -336,68 +374,78 @@ export default function AuditLogs() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date/Time</TableHead>
-                  <TableHead>User</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Module</TableHead>
-                  <TableHead>Description</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedLogs.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(log.createdAt)}
-                    </TableCell>
-                    <TableCell className="font-medium text-foreground">{log.userName}</TableCell>
-                    <TableCell>
-                      <Badge className={ACTION_STYLES[log.action].className}>
-                        {ACTION_STYLES[log.action].label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {MODULE_LABELS[log.module]}
-                    </TableCell>
-                    <TableCell className="text-foreground">{log.description}</TableCell>
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className={corporateHeaderRowClass}>
+                    <SortableTableHead
+                      column="createdAt"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Date/Time
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="userName"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      User
+                    </SortableTableHead>
+                    <SortableTableHead column="action" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Action
+                    </SortableTableHead>
+                    <SortableTableHead column="module" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Module
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="description"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Description
+                    </SortableTableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedLogs.map((log, index) => (
+                    <TableRow key={log.id} className={zebraRowClass(index)}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatDateTime(log.createdAt)}
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">{log.userName}</TableCell>
+                      <TableCell>
+                        <Badge className={ACTION_STYLES[log.action].className}>
+                          {ACTION_STYLES[log.action].label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {MODULE_LABELS[log.module]}
+                      </TableCell>
+                      <TableCell className="text-foreground">{log.description}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
-        {!loading && !loadError && filteredLogs.length > 0 && totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft />
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              >
-                Next
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
+        {!loading && !loadError && sortedLogs.length > 0 && (
+          <TableRangeFooter
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            total={sortedLogs.length}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            onNext={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+            label="log entries"
+          />
         )}
       </div>
     </div>

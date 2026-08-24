@@ -19,22 +19,22 @@ const FEATURES = [
   {
     icon: Users,
     title: "Employee Records",
-    description: "Store and manage health records securely.",
+    description: "Centralized profiles and visit history for every employee.",
   },
   {
     icon: CalendarClock,
     title: "Clinic Visitation",
-    description: "Schedule and track employee visits.",
+    description: "Log visits, consultations, and treatments as they happen.",
   },
   {
     icon: Pill,
     title: "Medicine Inventory",
-    description: "Manage inventory and dispense medicines.",
+    description: "Track stock, dispensing, and expiry automatically.",
   },
   {
     icon: BarChart3,
-    title: "Reports & Analytics",
-    description: "Generate accurate reports and insights.",
+    title: "Reports & Audit Trail",
+    description: "Compliance-ready analytics with a full activity log.",
   },
 ]
 
@@ -87,11 +87,18 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-svh flex-col lg:flex-row">
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-blue-50 via-background to-violet-50 lg:flex lg:w-1/2 lg:items-center lg:justify-center lg:px-16 xl:px-24">
-        <div className="absolute -top-24 -left-24 -z-10 size-96 rounded-full bg-blue-200/40 blur-3xl" />
-        <div className="absolute -bottom-24 -left-10 -z-10 size-96 rounded-full bg-violet-200/40 blur-3xl" />
+      <div className="relative hidden overflow-hidden border-r border-border/60 bg-gradient-to-br from-slate-50 via-background to-blue-50/60 lg:flex lg:w-1/2 lg:items-center lg:justify-center lg:px-16 xl:px-24">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-60"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, rgba(37,99,235,0.15) 1px, transparent 0)",
+            backgroundSize: "22px 22px",
+            maskImage: "linear-gradient(to bottom, black, transparent)",
+          }}
+        />
 
-        <div className="w-full max-w-lg">
+        <div className="relative w-full max-w-lg">
           <Link to="/" className="inline-flex items-center gap-3">
             <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-10 w-auto" />
             <span className="h-7 w-px bg-border" />
@@ -100,24 +107,33 @@ export default function LoginPage() {
             </span>
           </Link>
 
-          <h1 className="mt-10 font-heading text-4xl font-semibold tracking-tight text-foreground xl:text-5xl">
-            Better care.
+          <div className="mt-8">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold tracking-wide text-blue-700 uppercase">
+              <ShieldCheck className="size-3" />
+              Employee Clinic Management System
+            </span>
+          </div>
+
+          <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-foreground xl:text-4xl">
+            Company clinic operations,
             <br />
             <span className="bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
-              Smarter management.
+              unified in one system.
             </span>
           </h1>
           <div className="mt-4 h-1 w-14 rounded-full bg-gradient-to-r from-blue-600 to-violet-600" />
 
-          <p className="mt-5 max-w-md text-base text-muted-foreground">
-            ClinicPortal helps our clinic staff manage employee records, visitations,
-            medicines, and reports in one secure place.
+          <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
+            ClinicPortal is Eljin Corp&apos;s occupational health platform. Clinic staff use it
+            to log employee visitations, consultations, and BP checks, manage medicine
+            inventory, file incident reports, and generate compliance-ready analytics — all
+            from one secure, audit-tracked workspace.
           </p>
 
           <div className="mt-8 grid grid-cols-2 gap-4">
             {FEATURES.map(({ icon: Icon, title, description }) => (
-              <div key={title} className="rounded-xl bg-background p-4 shadow-sm ring-1 ring-border/60">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <div key={title} className="rounded-lg border border-border/70 bg-background p-4">
+                <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
                   <Icon className="size-4.5" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-foreground">{title}</p>
@@ -126,14 +142,17 @@ export default function LoginPage() {
             ))}
           </div>
 
-          <div className="mt-8 flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="size-4 shrink-0 text-blue-600" />
-            Employee health data is secure, private, and protected.
+          <div className="mt-8 flex items-start gap-2 border-t border-border/60 pt-5 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-blue-600" />
+            <span>
+              Access is restricted to authorized clinic staff. All activity is encrypted and
+              access-logged for compliance.
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-1 items-center justify-center bg-background px-4 py-10 sm:px-8 lg:px-16 xl:px-24">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 bg-muted/20 px-4 py-10 sm:px-8 lg:px-16 xl:px-24">
         <div className="w-full max-w-md">
           <Link to="/" className="flex items-center justify-center gap-2.5 lg:hidden">
             <img src="/images/logo_main.webp" alt="Eljin Corp." className="h-9 w-auto" />
@@ -142,23 +161,27 @@ export default function LoginPage() {
               ClinicPortal
             </span>
           </Link>
+          <p className="mt-2 text-center text-xs text-muted-foreground lg:hidden">
+            Eljin Corp&apos;s occupational health &amp; clinic management platform.
+          </p>
+        </div>
 
-          <div className="mt-2 flex justify-center lg:mt-0">
-            <span className="flex size-20 items-center justify-center rounded-full bg-blue-50">
-              <span className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-lg shadow-blue-600/20">
-                <ShieldPlus className="size-7" />
-              </span>
+        <div className="w-full max-w-md rounded-2xl border border-border/70 bg-background p-8 shadow-sm sm:p-10">
+          <div className="flex items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm">
+              <ShieldPlus className="size-5" />
             </span>
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-foreground">
+                Sign in to ClinicPortal
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Enter your credentials to access the staff portal.
+              </p>
+            </div>
           </div>
 
-          <h2 className="mt-4 text-center font-heading text-xl font-semibold text-foreground">
-            Welcome back!
-          </h2>
-          <p className="mt-1 text-center text-sm text-muted-foreground">
-            Sign in to continue to ClinicPortal.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-4">
             <fieldset disabled={submitting} className="contents">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="email" className="text-sm font-medium text-foreground">
@@ -174,7 +197,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
-                  className="h-11 rounded-xl pl-9"
+                  className="h-11 rounded-lg pl-9"
                 />
               </div>
             </div>
@@ -198,7 +221,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
-                  className="h-11 rounded-xl pl-9"
+                  className="h-11 rounded-lg pl-9"
                 />
               </div>
             </div>
@@ -225,7 +248,7 @@ export default function LoginPage() {
               type="submit"
               disabled={submitting}
               aria-busy={submitting}
-              className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-sm font-medium text-white shadow-lg shadow-blue-600/20 transition-transform hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-70"
+              className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 text-sm font-medium text-white shadow-sm shadow-blue-600/25 transition-all hover:-translate-y-px hover:shadow-md hover:opacity-95 disabled:pointer-events-none disabled:opacity-70"
             >
               {submitting ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
               {submitting ? "Signing in…" : "Sign in"}
@@ -239,18 +262,18 @@ export default function LoginPage() {
 
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-70"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-70"
             >
               <GoogleIcon className="size-4" />
               Continue with Google
             </button>
             </fieldset>
           </form>
-
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Need an account? Contact your clinic administrator for access.
-          </p>
         </div>
+
+        <p className="max-w-md text-center text-sm text-muted-foreground">
+          Need access? Contact your clinic administrator.
+        </p>
       </div>
     </div>
   )

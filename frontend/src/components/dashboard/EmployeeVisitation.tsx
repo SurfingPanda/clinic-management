@@ -9,12 +9,15 @@ import {
   Pencil,
   FileDown,
   Lightbulb,
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   CalendarDays,
+  Clock,
   Stethoscope,
   Pill,
+  SlidersHorizontal,
+  MessageCircle,
+  ClipboardCheck,
+  FileText,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
@@ -45,7 +48,18 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table"
-import { Separator } from "@/components/ui/separator"
+import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  RowActions,
+  RowActionButton,
+  TableRangeFooter,
+  gradientButtonClass,
+  toolbarOutlineButtonClass,
+} from "@/components/dashboard/table-kit"
+import { SectionLabel } from "@/components/dashboard/form-kit"
 import {
   addVisitation,
   getVisitations,
@@ -59,6 +73,40 @@ import { findSuggestedMedicine, getComplaintSuggestion } from "@/lib/complaintSu
 
 const NO_MEDICINE = "none"
 const ITEMS_PER_PAGE = 10
+
+type SortColumn =
+  | "date"
+  | "time"
+  | "patientName"
+  | "department"
+  | "complaint"
+  | "assessment"
+  | "medicine"
+  | "remarks"
+
+function getSortValue(record: VisitationRecord, column: SortColumn): string {
+  switch (column) {
+    case "date":
+      return `${record.date}T${record.time}`
+    case "time":
+      return record.time
+    case "patientName":
+      return record.patientName.toLowerCase()
+    case "department":
+      return record.department.toLowerCase()
+    case "complaint":
+      return record.complaint.toLowerCase()
+    case "assessment":
+      return record.assessment.toLowerCase()
+    case "medicine":
+      return record.medicines
+        .map((line) => line.medicineName ?? "")
+        .join(", ")
+        .toLowerCase()
+    case "remarks":
+      return record.remarks.toLowerCase()
+  }
+}
 
 interface MedicineLine {
   medicineId: string
@@ -193,15 +241,22 @@ export default function EmployeeVisitation() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / ITEMS_PER_PAGE))
-  const paginatedRecords = filteredRecords.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedRecords, handleSort } = useSortableTable<
+    VisitationRecord,
+    SortColumn
+  >(filteredRecords, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedRecords.length / ITEMS_PER_PAGE))
+  const paginatedRecords = sortedRecords.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
+  const rangeStart = sortedRecords.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedRecords.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, dateFrom, dateTo])
+  }, [search, dateFrom, dateTo, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -377,17 +432,19 @@ export default function EmployeeVisitation() {
           <p className="mt-1 text-muted-foreground">Log every employee visit to the clinic.</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
-            disabled={filteredRecords.length === 0}
-            onClick={() => exportToXlsx(filteredRecords)}
+            size="lg"
+            className={toolbarOutlineButtonClass}
+            disabled={sortedRecords.length === 0}
+            onClick={() => exportToXlsx(sortedRecords)}
           >
             <FileDown />
             Export to Excel
           </Button>
-          <Button onClick={openAddDialog}>
+          <Button size="lg" className={gradientButtonClass} onClick={openAddDialog}>
             <Plus />
             Add Record
           </Button>
@@ -403,7 +460,7 @@ export default function EmployeeVisitation() {
             }
           }}
         >
-          <DialogContent className="sm:max-w-xl">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <div className="flex items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
@@ -423,30 +480,40 @@ export default function EmployeeVisitation() {
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto px-1 py-0.5">
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={CalendarDays}>Visit Info</SectionLabel>
+              <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1 py-0.5">
+                <div className="flex flex-col gap-4 rounded-xl border border-border/60 bg-muted/15 p-4">
+                  <SectionLabel icon={CalendarDays} tone="blue">
+                    Visit Info
+                  </SectionLabel>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="date">Date</Label>
-                      <Input
-                        id="date"
-                        type="date"
-                        value={form.date}
-                        onChange={(event) => updateField("date", event.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="date"
+                          type="date"
+                          value={form.date}
+                          onChange={(event) => updateField("date", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="time">Time</Label>
-                      <Input
-                        id="time"
-                        type="time"
-                        value={form.time}
-                        onChange={(event) => updateField("time", event.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <Clock className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="time"
+                          type="time"
+                          value={form.time}
+                          onChange={(event) => updateField("time", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -468,6 +535,7 @@ export default function EmployeeVisitation() {
                         }
                       }}
                       required
+                      className="bg-background"
                     />
                     <datalist id="employee-names">
                       {employees.map((employee) => (
@@ -484,17 +552,21 @@ export default function EmployeeVisitation() {
                       value={form.department}
                       onChange={(event) => updateField("department", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
                 </div>
 
-                <Separator />
-
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={Stethoscope}>Clinical Details</SectionLabel>
+                <div className="flex flex-col gap-4 rounded-xl border border-border/60 bg-muted/15 p-4">
+                  <SectionLabel icon={Stethoscope} tone="violet">
+                    Clinical Details
+                  </SectionLabel>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="complaint">Complaint / Visit</Label>
+                    <Label htmlFor="complaint" className="flex items-center gap-1.5">
+                      <MessageCircle className="size-3.5 text-muted-foreground" />
+                      Complaint / Visit
+                    </Label>
                     <Textarea
                       id="complaint"
                       placeholder="Reason for the visit"
@@ -504,6 +576,7 @@ export default function EmployeeVisitation() {
                         setSuggestionDismissed(false)
                       }}
                       required
+                      className="bg-background"
                     />
                   </div>
 
@@ -531,41 +604,49 @@ export default function EmployeeVisitation() {
                   )}
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="assessment">Assessment</Label>
+                    <Label htmlFor="assessment" className="flex items-center gap-1.5">
+                      <ClipboardCheck className="size-3.5 text-muted-foreground" />
+                      Assessment
+                    </Label>
                     <Textarea
                       id="assessment"
                       placeholder="Clinical assessment"
                       value={form.assessment}
                       onChange={(event) => updateField("assessment", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="remarks">Intervention / Remarks</Label>
+                    <Label htmlFor="remarks" className="flex items-center gap-1.5">
+                      <FileText className="size-3.5 text-muted-foreground" />
+                      Intervention / Remarks
+                    </Label>
                     <Textarea
                       id="remarks"
                       placeholder="Actions taken and remarks"
                       value={form.remarks}
                       onChange={(event) => updateField("remarks", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
                 </div>
 
-                <Separator />
-
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4 rounded-xl border border-border/60 bg-muted/15 p-4">
                   <div className="flex items-center justify-between">
-                    <SectionLabel icon={Pill}>Treatment</SectionLabel>
-                    <Button type="button" variant="outline" size="sm" onClick={addMedicineLine}>
+                    <SectionLabel icon={Pill} tone="emerald">
+                      Treatment
+                    </SectionLabel>
+                    <Button type="button" variant="outline" size="sm" className="bg-background" onClick={addMedicineLine}>
                       <Plus />
                       Add Medicine
                     </Button>
                   </div>
 
                   {form.medicines.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-border/60 bg-muted/30 px-3 py-4 text-center text-sm text-muted-foreground">
+                    <p className="rounded-lg border border-dashed border-border/60 bg-background px-3 py-4 text-center text-sm text-muted-foreground">
                       No medicine dispensed for this visit.
                     </p>
                   ) : (
@@ -577,7 +658,7 @@ export default function EmployeeVisitation() {
                         return (
                           <div
                             key={index}
-                            className="grid grid-cols-[1fr_100px_auto] items-end gap-2 rounded-lg border border-border/60 bg-muted/30 p-3"
+                            className="grid grid-cols-[1fr_100px_auto] items-end gap-2 rounded-lg border border-border/60 bg-background p-3 shadow-sm"
                           >
                             <div className="flex flex-col gap-2">
                               <Label htmlFor={`medicine-${index}`}>Medicine given</Label>
@@ -626,6 +707,7 @@ export default function EmployeeVisitation() {
                               variant="ghost"
                               size="icon-sm"
                               aria-label="Remove medicine"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                               onClick={() => removeMedicineLine(index)}
                             >
                               <X />
@@ -659,7 +741,12 @@ export default function EmployeeVisitation() {
         </Dialog>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -671,7 +758,7 @@ export default function EmployeeVisitation() {
               placeholder="Search patient name…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -685,7 +772,7 @@ export default function EmployeeVisitation() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -698,7 +785,7 @@ export default function EmployeeVisitation() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -744,109 +831,130 @@ export default function EmployeeVisitation() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Patient Name</TableHead>
-                  <TableHead>Department / Designation</TableHead>
-                  <TableHead>Complaint / Visit</TableHead>
-                  <TableHead>Assessment</TableHead>
-                  <TableHead>Medicine</TableHead>
-                  <TableHead>Intervention / Remarks</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedRecords.map((record) => (
-                  <TableRow key={record.id}>
-                    <TableCell className="whitespace-nowrap">{formatDate(record.date)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatTime(record.time)}</TableCell>
-                    <TableCell className="font-medium text-foreground">
-                      {record.employeeId ? (
-                        <Link
-                          to={`/dashboard/employees/${record.employeeId}`}
-                          className="hover:text-primary hover:underline"
-                        >
-                          {record.patientName}
-                        </Link>
-                      ) : (
-                        record.patientName
-                      )}
-                    </TableCell>
-                    <TableCell>{record.department}</TableCell>
-                    <TableCell className="max-w-56 whitespace-normal">{record.complaint}</TableCell>
-                    <TableCell className="max-w-56 whitespace-normal">{record.assessment}</TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {record.medicines.length > 0
-                        ? record.medicines
-                            .map(
-                              (line) =>
-                                `${line.medicineName ?? "Unknown"}${line.quantity ? ` ×${line.quantity}` : ""}`
-                            )
-                            .join(", ")
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="max-w-56 whitespace-normal">{record.remarks}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="View visitation record"
-                          onClick={() => setViewingRecord(record)}
-                        >
-                          <Eye />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Edit visitation record"
-                          onClick={() => openEditDialog(record)}
-                        >
-                          <Pencil />
-                        </Button>
-                      </div>
-                    </TableCell>
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className={corporateHeaderRowClass}>
+                    <SortableTableHead column="date" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Date
+                    </SortableTableHead>
+                    <SortableTableHead column="time" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Time
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="patientName"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Patient Name
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="department"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Department / Designation
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="complaint"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Complaint / Visit
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="assessment"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Assessment
+                    </SortableTableHead>
+                    <SortableTableHead column="medicine" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Medicine
+                    </SortableTableHead>
+                    <SortableTableHead column="remarks" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Intervention / Remarks
+                    </SortableTableHead>
+                    <TableHead className="text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      Actions
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedRecords.map((record, index) => (
+                    <TableRow key={record.id} className={zebraRowClass(index)}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatDate(record.date)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatTime(record.time)}
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        {record.employeeId ? (
+                          <Link
+                            to={`/dashboard/employees/${record.employeeId}`}
+                            className="hover:text-primary hover:underline"
+                          >
+                            {record.patientName}
+                          </Link>
+                        ) : (
+                          record.patientName
+                        )}
+                      </TableCell>
+                      <TableCell>{record.department}</TableCell>
+                      <TableCell className="max-w-56 whitespace-normal">{record.complaint}</TableCell>
+                      <TableCell className="max-w-56 whitespace-normal">{record.assessment}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {record.medicines.length > 0
+                          ? record.medicines
+                              .map(
+                                (line) =>
+                                  `${line.medicineName ?? "Unknown"}${line.quantity ? ` ×${line.quantity}` : ""}`
+                              )
+                              .join(", ")
+                          : "—"}
+                      </TableCell>
+                      <TableCell className="max-w-56 whitespace-normal">{record.remarks}</TableCell>
+                      <TableCell className="text-right">
+                        <RowActions>
+                          <RowActionButton
+                            aria-label="View visitation record"
+                            onClick={() => setViewingRecord(record)}
+                          >
+                            <Eye />
+                          </RowActionButton>
+                          <RowActionButton
+                            tone="primary"
+                            aria-label="Edit visitation record"
+                            onClick={() => openEditDialog(record)}
+                          >
+                            <Pencil />
+                          </RowActionButton>
+                        </RowActions>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
-        {!loading && !loadError && filteredRecords.length > 0 && totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft />
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              >
-                Next
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
+        {!loading && !loadError && sortedRecords.length > 0 && (
+          <TableRangeFooter
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            total={sortedRecords.length}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            onNext={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+          />
         )}
       </div>
 
@@ -913,15 +1021,6 @@ export default function EmployeeVisitation() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-function SectionLabel({ icon: Icon, children }: { icon: typeof CalendarDays; children: string }) {
-  return (
-    <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      <Icon className="size-3.5" />
-      {children}
     </div>
   )
 }

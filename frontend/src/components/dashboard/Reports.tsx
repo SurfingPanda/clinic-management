@@ -23,6 +23,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table"
+import { corporateHeaderRowClass, zebraRowClass } from "@/components/dashboard/table-kit"
 import { getVisitations, type VisitationRecord } from "@/lib/visitations"
 import { getBpCategory, getBloodPressureRecords, type BloodPressureRecord } from "@/lib/bloodPressure"
 import { getMedicines, type Medicine } from "@/lib/medicines"
@@ -322,35 +323,45 @@ export default function Reports() {
                     </p>
                   ) : (
                     <>
-                      <div className="mt-5 overflow-x-auto rounded-xl border border-border/60 bg-background">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Date</TableHead>
-                              <TableHead>Patient Name</TableHead>
-                              <TableHead>Department</TableHead>
-                              <TableHead>Medicine</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {recentVisitations.map((visitation) => (
-                              <TableRow key={visitation.id}>
-                                <TableCell className="whitespace-nowrap">
-                                  {formatDate(visitation.date)}
-                                </TableCell>
-                                <TableCell className="font-medium text-foreground">
-                                  {visitation.patientName}
-                                </TableCell>
-                                <TableCell>{visitation.department}</TableCell>
-                                <TableCell>
-                                  {visitation.medicines.length > 0
-                                    ? visitation.medicines.map((line) => line.medicineName ?? "Unknown").join(", ")
-                                    : "—"}
-                                </TableCell>
+                      <div className="mt-5 overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className={corporateHeaderRowClass}>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Date
+                                </TableHead>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Patient Name
+                                </TableHead>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Department
+                                </TableHead>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Medicine
+                                </TableHead>
                               </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
+                            </TableHeader>
+                            <TableBody>
+                              {recentVisitations.map((visitation, index) => (
+                                <TableRow key={visitation.id} className={zebraRowClass(index)}>
+                                  <TableCell className="whitespace-nowrap">
+                                    {formatDate(visitation.date)}
+                                  </TableCell>
+                                  <TableCell className="font-medium text-foreground">
+                                    {visitation.patientName}
+                                  </TableCell>
+                                  <TableCell>{visitation.department}</TableCell>
+                                  <TableCell>
+                                    {visitation.medicines.length > 0
+                                      ? visitation.medicines.map((line) => line.medicineName ?? "Unknown").join(", ")
+                                      : "—"}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
                       </div>
                       <RecentTableNote shown={recentVisitations.length} total={visitations.length} />
                     </>
@@ -453,31 +464,41 @@ export default function Reports() {
                     </p>
                   ) : (
                     <>
-                      <div className="mt-5 overflow-x-auto rounded-xl border border-border/60 bg-background">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Date</TableHead>
-                              <TableHead>Employee</TableHead>
-                              <TableHead>Body Part</TableHead>
-                              <TableHead>Nature of Injury</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {recentIncidents.map((report) => (
-                              <TableRow key={report.id}>
-                                <TableCell className="whitespace-nowrap">
-                                  {formatDate(report.accidentDate)}
-                                </TableCell>
-                                <TableCell className="font-medium text-foreground">
-                                  {report.employeeName}
-                                </TableCell>
-                                <TableCell>{report.affectedBodyPart}</TableCell>
-                                <TableCell>{report.natureOfInjury}</TableCell>
+                      <div className="mt-5 overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className={corporateHeaderRowClass}>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Date
+                                </TableHead>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Employee
+                                </TableHead>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Body Part
+                                </TableHead>
+                                <TableHead className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                  Nature of Injury
+                                </TableHead>
                               </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
+                            </TableHeader>
+                            <TableBody>
+                              {recentIncidents.map((report, index) => (
+                                <TableRow key={report.id} className={zebraRowClass(index)}>
+                                  <TableCell className="whitespace-nowrap">
+                                    {formatDate(report.accidentDate)}
+                                  </TableCell>
+                                  <TableCell className="font-medium text-foreground">
+                                    {report.employeeName}
+                                  </TableCell>
+                                  <TableCell>{report.affectedBodyPart}</TableCell>
+                                  <TableCell>{report.natureOfInjury}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
                       </div>
                       <RecentTableNote shown={recentIncidents.length} total={incidentReports.length} />
                     </>

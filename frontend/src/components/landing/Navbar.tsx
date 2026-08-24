@@ -92,9 +92,9 @@ export default function Navbar() {
 
         <Link
           to="/login"
-          className="hidden items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-sm font-medium text-white shadow-md shadow-blue-600/20 transition-transform hover:-translate-y-0.5 md:inline-flex"
+          className="hidden items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-blue-600/25 transition-all hover:-translate-y-px hover:shadow-md hover:opacity-95 md:inline-flex"
         >
-          Nurse Login
+          Staff Sign In
           <ArrowRight className="size-4" />
         </Link>
 
@@ -141,9 +141,9 @@ export default function Navbar() {
               <Link
                 to="/login"
                 onClick={() => setOpen(false)}
-                className={buttonVariants({ className: "w-full rounded-full" })}
+                className={buttonVariants({ className: "w-full" })}
               >
-                Nurse Login
+                Staff Sign In
                 <ArrowRight />
               </Link>
             </div>

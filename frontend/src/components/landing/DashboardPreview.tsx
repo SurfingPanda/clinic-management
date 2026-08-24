@@ -55,8 +55,7 @@ const QUICK_ACTIONS = [
 export default function DashboardPreview() {
   return (
     <div className="relative hidden lg:block">
-      <div className="absolute -top-16 -right-16 -z-10 size-[26rem] rounded-full bg-gradient-to-br from-blue-200 via-violet-200 to-purple-200 opacity-60 blur-3xl" />
-      <div className="absolute -bottom-10 -left-10 -z-10 size-40 rounded-full bg-emerald-200/50 blur-2xl" />
+      <div className="absolute -top-16 -right-16 -z-10 size-[26rem] rounded-full bg-gradient-to-br from-blue-200 to-violet-200 opacity-50 blur-3xl" />
 
       <div className="flex overflow-hidden rounded-3xl bg-white shadow-2xl shadow-violet-950/10 ring-1 ring-black/5">
         <div className="flex w-14 flex-col items-center gap-3 border-r border-border/60 bg-muted/30 py-5">

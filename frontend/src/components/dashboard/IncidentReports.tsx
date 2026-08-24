@@ -8,17 +8,21 @@ import {
   Eye,
   Printer,
   Pencil,
-  ChevronLeft,
-  ChevronRight,
   FileWarning,
   Users,
   Stethoscope,
+  SlidersHorizontal,
+  HeartPulse,
+  MapPin,
+  FileText,
+  UserRound,
+  CalendarDays,
+  Clock,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Separator } from "@/components/ui/separator"
 import {
   Select,
   SelectTrigger,
@@ -45,6 +49,17 @@ import {
 } from "@/components/ui/table"
 import SignaturePad, { type SignaturePadHandle } from "@/components/dashboard/SignaturePad"
 import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  RowActions,
+  RowActionButton,
+  TableRangeFooter,
+  gradientButtonClass,
+} from "@/components/dashboard/table-kit"
+import { SectionLabel, FormSection } from "@/components/dashboard/form-kit"
+import {
   addIncidentReport,
   getIncidentReports,
   updateIncidentReport,
@@ -56,6 +71,19 @@ import { getCurrentUser } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 const ITEMS_PER_PAGE = 10
+
+type SortColumn = "date" | "time" | "employeeName"
+
+function getSortValue(report: IncidentReport, column: SortColumn): string {
+  switch (column) {
+    case "date":
+      return `${report.accidentDate}T${report.accidentTime}`
+    case "time":
+      return report.accidentTime
+    case "employeeName":
+      return report.employeeName.toLowerCase()
+  }
+}
 
 const GENDER_OPTIONS = [
   { value: "male", label: "Male" },
@@ -345,15 +373,22 @@ export default function IncidentReports() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredReports.length / ITEMS_PER_PAGE))
-  const paginatedReports = filteredReports.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedReports, handleSort } = useSortableTable<
+    IncidentReport,
+    SortColumn
+  >(filteredReports, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedReports.length / ITEMS_PER_PAGE))
+  const paginatedReports = sortedReports.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
+  const rangeStart = sortedReports.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedReports.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, dateFrom, dateTo])
+  }, [search, dateFrom, dateTo, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -473,7 +508,7 @@ export default function IncidentReports() {
           </p>
         </div>
 
-        <Button onClick={openAddDialog}>
+        <Button size="lg" className={gradientButtonClass} onClick={openAddDialog}>
           <Plus />
           Add Record
         </Button>
@@ -506,9 +541,11 @@ export default function IncidentReports() {
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto px-1 py-0.5">
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={Users}>Employee</SectionLabel>
+              <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1 py-0.5">
+                <FormSection>
+                  <SectionLabel icon={Users} tone="blue">
+                    Employee
+                  </SectionLabel>
 
                   <div className="flex flex-col gap-2">
                     <Label htmlFor="employeeName">Employee Name</Label>
@@ -519,6 +556,7 @@ export default function IncidentReports() {
                       value={form.employeeName}
                       onChange={(event) => updateField("employeeName", event.target.value)}
                       required
+                      className="bg-background"
                     />
                     <datalist id="employee-names">
                       {employees.map((employee) => (
@@ -538,6 +576,7 @@ export default function IncidentReports() {
                         value={form.age}
                         onChange={(event) => updateField("age", event.target.value)}
                         required
+                        className="bg-background"
                       />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -547,7 +586,7 @@ export default function IncidentReports() {
                         value={form.gender}
                         onValueChange={(value) => updateField("gender", value ?? "male")}
                       >
-                        <SelectTrigger id="gender" className="w-full">
+                        <SelectTrigger id="gender" className="w-full bg-background">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -560,12 +599,12 @@ export default function IncidentReports() {
                       </Select>
                     </div>
                   </div>
-                </div>
+                </FormSection>
 
-                <Separator />
-
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={TriangleAlert}>Incident Details</SectionLabel>
+                <FormSection>
+                  <SectionLabel icon={TriangleAlert} tone="rose">
+                    Incident Details
+                  </SectionLabel>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
@@ -576,16 +615,21 @@ export default function IncidentReports() {
                         value={form.affectedBodyPart}
                         onChange={(event) => updateField("affectedBodyPart", event.target.value)}
                         required
+                        className="bg-background"
                       />
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Label htmlFor="natureOfInjury">Nature of Injury</Label>
+                      <Label htmlFor="natureOfInjury" className="flex items-center gap-1.5">
+                        <HeartPulse className="size-3.5 text-muted-foreground" />
+                        Nature of Injury
+                      </Label>
                       <Input
                         id="natureOfInjury"
                         placeholder="Cut, sprain, burn…"
                         value={form.natureOfInjury}
                         onChange={(event) => updateField("natureOfInjury", event.target.value)}
                         required
+                        className="bg-background"
                       />
                     </div>
                   </div>
@@ -593,73 +637,97 @@ export default function IncidentReports() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="accidentDate">Date of Accident</Label>
-                      <Input
-                        id="accidentDate"
-                        type="date"
-                        value={form.accidentDate}
-                        onChange={(event) => updateField("accidentDate", event.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="accidentDate"
+                          type="date"
+                          value={form.accidentDate}
+                          onChange={(event) => updateField("accidentDate", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="accidentTime">Time of Accident</Label>
-                      <Input
-                        id="accidentTime"
-                        type="time"
-                        value={form.accidentTime}
-                        onChange={(event) => updateField("accidentTime", event.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <Clock className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="accidentTime"
+                          type="time"
+                          value={form.accidentTime}
+                          onChange={(event) => updateField("accidentTime", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="location">Location of Accident</Label>
+                    <Label htmlFor="location" className="flex items-center gap-1.5">
+                      <MapPin className="size-3.5 text-muted-foreground" />
+                      Location of Accident
+                    </Label>
                     <Input
                       id="location"
                       placeholder="Warehouse Floor 2"
                       value={form.location}
                       onChange={(event) => updateField("location", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="description">Incident Description</Label>
+                    <Label htmlFor="description" className="flex items-center gap-1.5">
+                      <FileText className="size-3.5 text-muted-foreground" />
+                      Incident Description
+                    </Label>
                     <Textarea
                       id="description"
                       placeholder="What happened"
                       value={form.description}
                       onChange={(event) => updateField("description", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
-                </div>
+                </FormSection>
 
-                <Separator />
-
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={Stethoscope}>Treatment &amp; Sign-off</SectionLabel>
+                <FormSection>
+                  <SectionLabel icon={Stethoscope} tone="emerald">
+                    Treatment &amp; Sign-off
+                  </SectionLabel>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="treatmentPerformed">Medical Treatment Performed</Label>
+                    <Label htmlFor="treatmentPerformed" className="flex items-center gap-1.5">
+                      <Stethoscope className="size-3.5 text-muted-foreground" />
+                      Medical Treatment Performed
+                    </Label>
                     <Textarea
                       id="treatmentPerformed"
                       placeholder="Treatment given"
                       value={form.treatmentPerformed}
                       onChange={(event) => updateField("treatmentPerformed", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="nurseName">Nurse Name</Label>
+                    <Label htmlFor="nurseName" className="flex items-center gap-1.5">
+                      <UserRound className="size-3.5 text-muted-foreground" />
+                      Nurse Name
+                    </Label>
                     <Input
                       id="nurseName"
                       placeholder="Nurse Joy"
                       value={form.nurseName}
                       onChange={(event) => updateField("nurseName", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
@@ -671,7 +739,7 @@ export default function IncidentReports() {
                       initialImage={editingReport?.nurseSignature ?? null}
                     />
                   </div>
-                </div>
+                </FormSection>
 
                 {formError && (
                   <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -694,7 +762,12 @@ export default function IncidentReports() {
         </Dialog>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -706,7 +779,7 @@ export default function IncidentReports() {
               placeholder="Search employee name…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -720,7 +793,7 @@ export default function IncidentReports() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -733,7 +806,7 @@ export default function IncidentReports() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -777,103 +850,92 @@ export default function IncidentReports() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Employee</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedReports.map((report) => (
-                  <TableRow key={report.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(report.accidentDate)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatTime(report.accidentTime)}
-                    </TableCell>
-                    <TableCell className="font-medium text-foreground">
-                      {report.employeeId ? (
-                        <Link
-                          to={`/dashboard/employees/${report.employeeId}`}
-                          className="hover:text-primary hover:underline"
-                        >
-                          {report.employeeName}
-                        </Link>
-                      ) : (
-                        report.employeeName
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="View incident report"
-                          onClick={() => setViewingReport(report)}
-                        >
-                          <Eye />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Edit incident report"
-                          onClick={() => openEditDialog(report)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Print incident report"
-                          onClick={() => printReport(report)}
-                        >
-                          <Printer />
-                        </Button>
-                      </div>
-                    </TableCell>
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className={corporateHeaderRowClass}>
+                    <SortableTableHead column="date" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Date
+                    </SortableTableHead>
+                    <SortableTableHead column="time" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Time
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="employeeName"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Employee
+                    </SortableTableHead>
+                    <TableHead className="text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      Actions
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedReports.map((report, index) => (
+                    <TableRow key={report.id} className={zebraRowClass(index)}>
+                      <TableCell className="whitespace-nowrap">
+                        {formatDate(report.accidentDate)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formatTime(report.accidentTime)}
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        {report.employeeId ? (
+                          <Link
+                            to={`/dashboard/employees/${report.employeeId}`}
+                            className="hover:text-primary hover:underline"
+                          >
+                            {report.employeeName}
+                          </Link>
+                        ) : (
+                          report.employeeName
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <RowActions className="ml-auto">
+                          <RowActionButton
+                            aria-label="View incident report"
+                            onClick={() => setViewingReport(report)}
+                          >
+                            <Eye />
+                          </RowActionButton>
+                          <RowActionButton
+                            tone="primary"
+                            aria-label="Edit incident report"
+                            onClick={() => openEditDialog(report)}
+                          >
+                            <Pencil />
+                          </RowActionButton>
+                          <RowActionButton
+                            aria-label="Print incident report"
+                            onClick={() => printReport(report)}
+                          >
+                            <Printer />
+                          </RowActionButton>
+                        </RowActions>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
-        {!loading && !loadError && filteredReports.length > 0 && totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft />
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              >
-                Next
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
+        {!loading && !loadError && sortedReports.length > 0 && (
+          <TableRangeFooter
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            total={sortedReports.length}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            onNext={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+          />
         )}
       </div>
 
@@ -992,14 +1054,6 @@ export default function IncidentReports() {
   )
 }
 
-function SectionLabel({ icon: Icon, children }: { icon: typeof Users; children: string }) {
-  return (
-    <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      <Icon className="size-3.5" />
-      {children}
-    </div>
-  )
-}
 
 function FormField({
   label,

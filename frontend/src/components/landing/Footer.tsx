@@ -6,7 +6,7 @@ const QUICK_LINKS = [
   { label: "Overview", href: "#home" },
   { label: "Modules", href: "#modules" },
   { label: "Clinic Nurse", href: "#team" },
-  { label: "Nurse Login", href: "/login" },
+  { label: "Staff Sign In", href: "/login" },
 ]
 
 export default function Footer() {

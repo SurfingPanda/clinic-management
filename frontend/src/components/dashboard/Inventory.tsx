@@ -12,8 +12,7 @@ import {
   PackageX,
   Clock,
   CalendarX,
-  ChevronLeft,
-  ChevronRight,
+  SlidersHorizontal,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
@@ -46,6 +45,18 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  RowActions,
+  RowActionButton,
+  TableRangeFooter,
+  gradientButtonClass,
+  toolbarOutlineButtonClass,
+} from "@/components/dashboard/table-kit"
+import { SectionLabel, FormSection } from "@/components/dashboard/form-kit"
+import {
   addMedicine,
   deleteMedicine,
   getMedicines,
@@ -62,6 +73,8 @@ const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
 ] as const
+
+type SortColumn = "name" | "unit" | "stock" | "daysRemaining" | "expiryDate" | "updatedAt" | "status"
 
 type FormState = Omit<MedicineInput, "stock" | "expiryDate"> & {
   stock: string
@@ -110,6 +123,25 @@ function getExpiryLabel(medicine: Medicine) {
   if (medicine.isExpired) return `Expired ${formatDate(medicine.expiryDate)}`
   if (medicine.isExpiringSoon) return `Expiring soon (${formatDate(medicine.expiryDate)})`
   return formatDate(medicine.expiryDate)
+}
+
+function getSortValue(medicine: Medicine, column: SortColumn): string {
+  switch (column) {
+    case "name":
+      return medicine.name.toLowerCase()
+    case "unit":
+      return medicine.unit.toLowerCase()
+    case "stock":
+      return String(medicine.stock).padStart(10, "0")
+    case "daysRemaining":
+      return medicine.daysRemaining === null ? "" : String(medicine.daysRemaining).padStart(10, "0")
+    case "expiryDate":
+      return medicine.expiryDate ?? ""
+    case "updatedAt":
+      return medicine.updatedAt
+    case "status":
+      return getStatusLabel(medicine).toLowerCase()
+  }
 }
 
 function exportToXlsx(medicines: Medicine[]) {
@@ -199,15 +231,22 @@ export default function Inventory() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredMedicines.length / ITEMS_PER_PAGE))
-  const paginatedMedicines = filteredMedicines.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedMedicines, handleSort } = useSortableTable<
+    Medicine,
+    SortColumn
+  >(filteredMedicines, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedMedicines.length / ITEMS_PER_PAGE))
+  const paginatedMedicines = sortedMedicines.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
+  const rangeStart = sortedMedicines.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedMedicines.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, dateFrom, dateTo, insightFilter])
+  }, [search, dateFrom, dateTo, insightFilter, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -321,12 +360,14 @@ export default function Inventory() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
-            disabled={filteredMedicines.length === 0}
-            onClick={() => exportToXlsx(filteredMedicines)}
+            size="lg"
+            className={toolbarOutlineButtonClass}
+            disabled={sortedMedicines.length === 0}
+            onClick={() => exportToXlsx(sortedMedicines)}
           >
             <FileDown />
             Export to Excel
@@ -343,7 +384,7 @@ export default function Inventory() {
               }
             }}
           >
-            <DialogTrigger render={<Button onClick={openAddDialog} />}>
+            <DialogTrigger render={<Button size="lg" className={gradientButtonClass} onClick={openAddDialog} />}>
               <Plus />
               Add Item
             </DialogTrigger>
@@ -365,70 +406,83 @@ export default function Inventory() {
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="name">Medicine</Label>
-                <Input
-                  id="name"
-                  placeholder="Paracetamol 500mg"
-                  value={form.name}
-                  onChange={(event) => updateField("name", event.target.value)}
-                  required
-                />
-              </div>
+              <FormSection>
+                <SectionLabel icon={Package} tone="blue">
+                  Item Details
+                </SectionLabel>
 
-              <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="unit">Unit</Label>
+                  <Label htmlFor="name">Medicine</Label>
                   <Input
-                    id="unit"
-                    placeholder="tablet, box, bottle…"
-                    value={form.unit}
-                    onChange={(event) => updateField("unit", event.target.value)}
+                    id="name"
+                    placeholder="Paracetamol 500mg"
+                    value={form.name}
+                    onChange={(event) => updateField("name", event.target.value)}
                     required
+                    className="bg-background"
                   />
                 </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="unit">Unit</Label>
+                    <Input
+                      id="unit"
+                      placeholder="tablet, box, bottle…"
+                      value={form.unit}
+                      onChange={(event) => updateField("unit", event.target.value)}
+                      required
+                      className="bg-background"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="stock">Quantity</Label>
+                    <Input
+                      id="stock"
+                      type="number"
+                      min={0}
+                      value={form.stock}
+                      onChange={(event) => updateField("stock", event.target.value)}
+                      required
+                      className="bg-background"
+                    />
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="stock">Quantity</Label>
+                  <Label htmlFor="expiryDate" className="flex items-center gap-1.5">
+                    <CalendarX className="size-3.5 text-muted-foreground" />
+                    Expiry Date (optional)
+                  </Label>
                   <Input
-                    id="stock"
-                    type="number"
-                    min={0}
-                    value={form.stock}
-                    onChange={(event) => updateField("stock", event.target.value)}
-                    required
+                    id="expiryDate"
+                    type="date"
+                    value={form.expiryDate}
+                    onChange={(event) => updateField("expiryDate", event.target.value)}
+                    className="bg-background"
                   />
                 </div>
-              </div>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="expiryDate">Expiry Date (optional)</Label>
-                <Input
-                  id="expiryDate"
-                  type="date"
-                  value={form.expiryDate}
-                  onChange={(event) => updateField("expiryDate", event.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="status">Status</Label>
-                <Select
-                  items={STATUS_OPTIONS}
-                  value={form.status}
-                  onValueChange={(value) => updateField("status", value ?? "active")}
-                >
-                  <SelectTrigger id="status" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select
+                    items={STATUS_OPTIONS}
+                    value={form.status}
+                    onValueChange={(value) => updateField("status", value ?? "active")}
+                  >
+                    <SelectTrigger id="status" className="w-full bg-background">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </FormSection>
 
               {formError && (
                 <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -563,7 +617,12 @@ export default function Inventory() {
         </button>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -575,7 +634,7 @@ export default function Inventory() {
               placeholder="Search medicine…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -589,7 +648,7 @@ export default function Inventory() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -602,7 +661,7 @@ export default function Inventory() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -710,120 +769,131 @@ export default function Inventory() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Medicine</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Quantity</TableHead>
-                  <TableHead>Est. Days Left</TableHead>
-                  <TableHead>Expiry</TableHead>
-                  <TableHead>Last Updated</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedMedicines.map((medicine) => (
-                  <TableRow key={medicine.id}>
-                    <TableCell className="font-medium text-foreground">{medicine.name}</TableCell>
-                    <TableCell className="capitalize">{medicine.unit}</TableCell>
-                    <TableCell>{medicine.stock}</TableCell>
-                    <TableCell
-                      className={
-                        medicine.reorderSoon ? "font-medium text-destructive" : "text-muted-foreground"
-                      }
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className={corporateHeaderRowClass}>
+                    <SortableTableHead column="name" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Medicine
+                    </SortableTableHead>
+                    <SortableTableHead column="unit" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Unit
+                    </SortableTableHead>
+                    <SortableTableHead column="stock" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Quantity
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="daysRemaining"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
                     >
-                      {medicine.daysRemaining === null ? "—" : `${medicine.daysRemaining} days`}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {!medicine.expiryDate ? (
-                        <span className="text-muted-foreground">—</span>
-                      ) : medicine.isExpired ? (
-                        <Badge variant="destructive">Expired {formatDate(medicine.expiryDate)}</Badge>
-                      ) : medicine.isExpiringSoon ? (
-                        <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
-                          {formatDate(medicine.expiryDate)}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">{formatDate(medicine.expiryDate)}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(medicine.updatedAt)}
-                    </TableCell>
-                    <TableCell>
-                      {medicine.status === "inactive" ? (
-                        <Badge variant="secondary">Inactive</Badge>
-                      ) : medicine.stock <= 0 ? (
-                        <Badge variant="destructive">Out of stock</Badge>
-                      ) : medicine.stock <= LOW_STOCK_THRESHOLD ? (
-                        <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
-                          Low stock
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">In stock</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Edit ${medicine.name}`}
-                          onClick={() => openEditDialog(medicine)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Delete ${medicine.name}`}
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => setDeleteTarget(medicine)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    </TableCell>
+                      Est. Days Left
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="expiryDate"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Expiry
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="updatedAt"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Last Updated
+                    </SortableTableHead>
+                    <SortableTableHead column="status" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Status
+                    </SortableTableHead>
+                    <TableHead className="text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      Actions
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedMedicines.map((medicine, index) => (
+                    <TableRow key={medicine.id} className={zebraRowClass(index)}>
+                      <TableCell className="font-medium text-foreground">{medicine.name}</TableCell>
+                      <TableCell className="capitalize">{medicine.unit}</TableCell>
+                      <TableCell>{medicine.stock}</TableCell>
+                      <TableCell
+                        className={
+                          medicine.reorderSoon ? "font-medium text-destructive" : "text-muted-foreground"
+                        }
+                      >
+                        {medicine.daysRemaining === null ? "—" : `${medicine.daysRemaining} days`}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {!medicine.expiryDate ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : medicine.isExpired ? (
+                          <Badge variant="destructive">Expired {formatDate(medicine.expiryDate)}</Badge>
+                        ) : medicine.isExpiringSoon ? (
+                          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
+                            {formatDate(medicine.expiryDate)}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">{formatDate(medicine.expiryDate)}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatDateTime(medicine.updatedAt)}
+                      </TableCell>
+                      <TableCell>
+                        {medicine.status === "inactive" ? (
+                          <Badge variant="secondary">Inactive</Badge>
+                        ) : medicine.stock <= 0 ? (
+                          <Badge variant="destructive">Out of stock</Badge>
+                        ) : medicine.stock <= LOW_STOCK_THRESHOLD ? (
+                          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
+                            Low stock
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">In stock</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <RowActions className="ml-auto">
+                          <RowActionButton
+                            tone="primary"
+                            aria-label={`Edit ${medicine.name}`}
+                            onClick={() => openEditDialog(medicine)}
+                          >
+                            <Pencil />
+                          </RowActionButton>
+                          <RowActionButton
+                            tone="destructive"
+                            aria-label={`Delete ${medicine.name}`}
+                            onClick={() => setDeleteTarget(medicine)}
+                          >
+                            <Trash2 />
+                          </RowActionButton>
+                        </RowActions>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
-        {!loading && !loadError && filteredMedicines.length > 0 && totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft />
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              >
-                Next
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
+        {!loading && !loadError && sortedMedicines.length > 0 && (
+          <TableRangeFooter
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            total={sortedMedicines.length}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            onNext={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+            label="items"
+          />
         )}
       </div>
     </div>

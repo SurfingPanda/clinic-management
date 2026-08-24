@@ -19,6 +19,10 @@ import {
   CalendarCheck,
   TrendingUp,
   TrendingDown,
+  SlidersHorizontal,
+  CalendarX,
+  MessageCircle,
+  UserRound,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
@@ -60,6 +64,15 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  gradientButtonClass,
+  toolbarOutlineButtonClass,
+} from "@/components/dashboard/table-kit"
+import { SectionLabel, FormSection } from "@/components/dashboard/form-kit"
+import {
   addAbsence,
   getAbsences,
   updateAbsence,
@@ -80,6 +93,25 @@ import AbsenceTypeChart from "@/components/dashboard/charts/AbsenceTypeChart"
 const ITEMS_PER_PAGE = 7
 const ALL_DEPARTMENTS = "all"
 const ALL_STATUSES = "all"
+
+type SortColumn = "employeeName" | "department" | "dateFrom" | "days" | "type" | "status"
+
+function getSortValue(record: Absence, column: SortColumn): string {
+  switch (column) {
+    case "employeeName":
+      return record.employeeName.toLowerCase()
+    case "department":
+      return record.department.toLowerCase()
+    case "dateFrom":
+      return record.dateFrom
+    case "days":
+      return String(daysBetween(record.dateFrom, record.dateTo)).padStart(10, "0")
+    case "type":
+      return ABSENCE_TYPE_LABELS[record.type].toLowerCase()
+    case "status":
+      return ABSENCE_STATUS_LABELS[record.status].toLowerCase()
+  }
+}
 
 const TYPE_OPTIONS = (Object.keys(ABSENCE_TYPE_LABELS) as AbsenceType[]).map((value) => ({
   value,
@@ -263,17 +295,22 @@ export default function Absenteeism() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / ITEMS_PER_PAGE))
-  const paginatedRecords = filteredRecords.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedRecords, handleSort } = useSortableTable<
+    Absence,
+    SortColumn
+  >(filteredRecords, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedRecords.length / ITEMS_PER_PAGE))
+  const paginatedRecords = sortedRecords.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
-  const rangeStart = filteredRecords.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
-  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, filteredRecords.length)
+  const rangeStart = sortedRecords.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedRecords.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, dateFrom, dateTo, department, status])
+  }, [search, dateFrom, dateTo, department, status, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -444,17 +481,19 @@ export default function Absenteeism() {
           <p className="mt-1 text-muted-foreground">Monitor and track employee absences.</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
-            disabled={filteredRecords.length === 0}
-            onClick={() => exportToXlsx(filteredRecords)}
+            size="lg"
+            className={toolbarOutlineButtonClass}
+            disabled={sortedRecords.length === 0}
+            onClick={() => exportToXlsx(sortedRecords)}
           >
             <FileDown />
             Export Report
           </Button>
-          <Button onClick={openAddDialog}>
+          <Button size="lg" className={gradientButtonClass} onClick={openAddDialog}>
             <Plus />
             Add Record
           </Button>
@@ -489,133 +528,157 @@ export default function Absenteeism() {
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1 py-0.5">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="employeeName">Employee Name</Label>
-                  <Input
-                    id="employeeName"
-                    list="employee-names"
-                    placeholder="Juan Dela Cruz"
-                    value={form.employeeName}
-                    onChange={(event) => {
-                      const name = event.target.value
-                      updateField("employeeName", name)
-                      if (!form.department) {
-                        const match = employees.find(
-                          (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
-                        )
-                        if (match) updateField("department", match.department)
-                      }
-                    }}
-                    required
-                  />
-                  <datalist id="employee-names">
-                    {employees.map((employee) => (
-                      <option key={employee.id} value={employee.name} />
-                    ))}
-                  </datalist>
-                </div>
+                <FormSection>
+                  <SectionLabel icon={CalendarX} tone="amber">
+                    Absence Details
+                  </SectionLabel>
 
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="department">Department</Label>
-                  <Input
-                    id="department"
-                    placeholder="IT Department"
-                    value={form.department}
-                    onChange={(event) => updateField("department", event.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="dateFrom">Absent From</Label>
+                    <Label htmlFor="employeeName">Employee Name</Label>
                     <Input
-                      id="dateFrom"
-                      type="date"
-                      value={form.dateFrom}
+                      id="employeeName"
+                      list="employee-names"
+                      placeholder="Juan Dela Cruz"
+                      value={form.employeeName}
                       onChange={(event) => {
-                        const value = event.target.value
-                        updateField("dateFrom", value)
-                        if (form.dateTo && form.dateTo < value) updateField("dateTo", value)
+                        const name = event.target.value
+                        updateField("employeeName", name)
+                        if (!form.department) {
+                          const match = employees.find(
+                            (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
+                          )
+                          if (match) updateField("department", match.department)
+                        }
                       }}
                       required
+                      className="bg-background"
                     />
+                    <datalist id="employee-names">
+                      {employees.map((employee) => (
+                        <option key={employee.id} value={employee.name} />
+                      ))}
+                    </datalist>
                   </div>
+
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="dateTo">Absent To</Label>
+                    <Label htmlFor="department">Department</Label>
                     <Input
-                      id="dateTo"
-                      type="date"
-                      min={form.dateFrom || undefined}
-                      value={form.dateTo}
-                      onChange={(event) => updateField("dateTo", event.target.value)}
+                      id="department"
+                      placeholder="IT Department"
+                      value={form.department}
+                      onChange={(event) => updateField("department", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="type">Type of Absence</Label>
-                    <Select
-                      items={TYPE_OPTIONS}
-                      value={form.type}
-                      onValueChange={(value) => updateField("type", (value ?? "sick") as AbsenceType)}
-                    >
-                      <SelectTrigger id="type" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TYPE_OPTIONS.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="dateFrom">Absent From</Label>
+                      <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="dateFrom"
+                          type="date"
+                          value={form.dateFrom}
+                          onChange={(event) => {
+                            const value = event.target.value
+                            updateField("dateFrom", value)
+                            if (form.dateTo && form.dateTo < value) updateField("dateTo", value)
+                          }}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="dateTo">Absent To</Label>
+                      <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="dateTo"
+                          type="date"
+                          min={form.dateFrom || undefined}
+                          value={form.dateTo}
+                          onChange={(event) => updateField("dateTo", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="status">Status</Label>
-                    <Select
-                      items={STATUS_OPTIONS}
-                      value={form.status}
-                      onValueChange={(value) => updateField("status", (value ?? "pending") as AbsenceStatus)}
-                    >
-                      <SelectTrigger id="status" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_OPTIONS.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="type">Type of Absence</Label>
+                      <Select
+                        items={TYPE_OPTIONS}
+                        value={form.type}
+                        onValueChange={(value) => updateField("type", (value ?? "sick") as AbsenceType)}
+                      >
+                        <SelectTrigger id="type" className="w-full bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TYPE_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="status">Status</Label>
+                      <Select
+                        items={STATUS_OPTIONS}
+                        value={form.status}
+                        onValueChange={(value) => updateField("status", (value ?? "pending") as AbsenceStatus)}
+                      >
+                        <SelectTrigger id="status" className="w-full bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {STATUS_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="reason">Reason / Details</Label>
-                  <Textarea
-                    id="reason"
-                    placeholder="Explain the reason for the absence"
-                    value={form.reason}
-                    onChange={(event) => updateField("reason", event.target.value)}
-                    required
-                  />
-                </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="reason" className="flex items-center gap-1.5">
+                      <MessageCircle className="size-3.5 text-muted-foreground" />
+                      Reason / Details
+                    </Label>
+                    <Textarea
+                      id="reason"
+                      placeholder="Explain the reason for the absence"
+                      value={form.reason}
+                      onChange={(event) => updateField("reason", event.target.value)}
+                      required
+                      className="bg-background"
+                    />
+                  </div>
 
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="documentedBy">Documented By</Label>
-                  <Input
-                    id="documentedBy"
-                    placeholder="Nurse Joy"
-                    value={form.documentedBy}
-                    onChange={(event) => updateField("documentedBy", event.target.value)}
-                    required
-                  />
-                </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="documentedBy" className="flex items-center gap-1.5">
+                      <UserRound className="size-3.5 text-muted-foreground" />
+                      Documented By
+                    </Label>
+                    <Input
+                      id="documentedBy"
+                      placeholder="Nurse Joy"
+                      value={form.documentedBy}
+                      onChange={(event) => updateField("documentedBy", event.target.value)}
+                      required
+                      className="bg-background"
+                    />
+                  </div>
+                </FormSection>
 
                 {formError && (
                   <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -702,7 +765,12 @@ export default function Absenteeism() {
         </Card>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -714,7 +782,7 @@ export default function Absenteeism() {
               placeholder="Search employee name…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -728,7 +796,7 @@ export default function Absenteeism() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -741,7 +809,7 @@ export default function Absenteeism() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -754,7 +822,7 @@ export default function Absenteeism() {
             value={department}
             onValueChange={(value) => setDepartment(value ?? ALL_DEPARTMENTS)}
           >
-            <SelectTrigger id="departmentFilter" className="w-44">
+            <SelectTrigger id="departmentFilter" className="w-44 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -776,7 +844,7 @@ export default function Absenteeism() {
             value={status}
             onValueChange={(value) => setStatus(value ?? ALL_STATUSES)}
           >
-            <SelectTrigger id="statusFilter" className="w-36">
+            <SelectTrigger id="statusFilter" className="w-36 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -844,23 +912,52 @@ export default function Absenteeism() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto px-(--card-spacing)">
+              <div className="overflow-hidden rounded-xl border border-border/60">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Absent Dates</TableHead>
-                      <TableHead>Days</TableHead>
-                      <TableHead>Reason</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                    <TableRow className={corporateHeaderRowClass}>
+                      <SortableTableHead
+                        column="employeeName"
+                        active={sortColumn}
+                        direction={sortDirection}
+                        onSort={handleSort}
+                      >
+                        Employee
+                      </SortableTableHead>
+                      <SortableTableHead
+                        column="department"
+                        active={sortColumn}
+                        direction={sortDirection}
+                        onSort={handleSort}
+                      >
+                        Department
+                      </SortableTableHead>
+                      <SortableTableHead
+                        column="dateFrom"
+                        active={sortColumn}
+                        direction={sortDirection}
+                        onSort={handleSort}
+                      >
+                        Absent Dates
+                      </SortableTableHead>
+                      <SortableTableHead column="days" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                        Days
+                      </SortableTableHead>
+                      <SortableTableHead column="type" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                        Reason
+                      </SortableTableHead>
+                      <SortableTableHead column="status" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                        Status
+                      </SortableTableHead>
+                      <TableHead className="text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        Actions
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedRecords.map((record) => {
+                    {paginatedRecords.map((record, index) => {
                       return (
-                        <TableRow key={record.id}>
+                        <TableRow key={record.id} className={zebraRowClass(index)}>
                           <TableCell className="font-medium text-foreground">
                             <div className="flex items-center gap-2.5">
                               <Avatar size="sm">
@@ -959,13 +1056,15 @@ export default function Absenteeism() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 px-(--card-spacing) pt-1">
                 <p className="text-sm text-muted-foreground">
-                  Showing {rangeStart} to {rangeEnd} of {filteredRecords.length} entries
+                  Showing <span className="font-medium text-foreground">{rangeStart}–{rangeEnd}</span> of{" "}
+                  <span className="font-medium text-foreground">{sortedRecords.length}</span> entries
                 </p>
                 <div className="flex items-center gap-1">
                   <Button
                     type="button"
                     variant="outline"
                     size="icon-sm"
+                    className="shadow-sm"
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                     aria-label="Previous page"
@@ -986,6 +1085,7 @@ export default function Absenteeism() {
                         type="button"
                         variant={page === currentPage ? "default" : "outline"}
                         size="icon-sm"
+                        className="shadow-sm"
                         onClick={() => setCurrentPage(page)}
                       >
                         {page}
@@ -996,6 +1096,7 @@ export default function Absenteeism() {
                     type="button"
                     variant="outline"
                     size="icon-sm"
+                    className="shadow-sm"
                     disabled={currentPage === totalPages}
                     onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                     aria-label="Next page"

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, TriangleAlert, X, ChevronLeft, ChevronRight } from "lucide-react"
+import { Search, TriangleAlert, X, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,13 +16,34 @@ import {
   TableHeader,
   TableBody,
   TableRow,
-  TableHead,
   TableCell,
 } from "@/components/ui/table"
+import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  TableRangeFooter,
+} from "@/components/dashboard/table-kit"
 import { getEmployees, type Employee } from "@/lib/employees"
 
 const ALL_DEPARTMENTS = "all"
 const ITEMS_PER_PAGE = 10
+
+type SortColumn = "name" | "department" | "visitCount" | "lastVisitDate"
+
+function getSortValue(employee: Employee, column: SortColumn): string {
+  switch (column) {
+    case "name":
+      return employee.name.toLowerCase()
+    case "department":
+      return employee.department.toLowerCase()
+    case "visitCount":
+      return String(employee.visitCount).padStart(10, "0")
+    case "lastVisitDate":
+      return employee.lastVisitDate ?? ""
+  }
+}
 
 function formatDate(date: string | null) {
   if (!date) return "—"
@@ -91,15 +112,22 @@ export default function Employees() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE))
-  const paginatedEmployees = filteredEmployees.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedEmployees, handleSort } = useSortableTable<
+    Employee,
+    SortColumn
+  >(filteredEmployees, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedEmployees.length / ITEMS_PER_PAGE))
+  const paginatedEmployees = sortedEmployees.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
+  const rangeStart = sortedEmployees.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedEmployees.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, department, dateFrom, dateTo])
+  }, [search, department, dateFrom, dateTo, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -114,7 +142,12 @@ export default function Employees() {
         Look up an employee to see their past visits and BP checks.
       </p>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -126,7 +159,7 @@ export default function Employees() {
               placeholder="Search employee name…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -140,7 +173,7 @@ export default function Employees() {
             value={department}
             onValueChange={(value) => setDepartment(value ?? ALL_DEPARTMENTS)}
           >
-            <SelectTrigger id="department" className="w-48">
+            <SelectTrigger id="department" className="w-48 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -162,7 +195,7 @@ export default function Employees() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -175,7 +208,7 @@ export default function Employees() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -222,64 +255,72 @@ export default function Employees() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Total Visits</TableHead>
-                  <TableHead>Last Visit</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedEmployees.map((employee) => (
-                  <TableRow
-                    key={employee.id}
-                    className="cursor-pointer"
-                    onClick={() => navigate(`/dashboard/employees/${employee.id}`)}
-                  >
-                    <TableCell className="font-medium text-foreground">{employee.name}</TableCell>
-                    <TableCell>{employee.department}</TableCell>
-                    <TableCell>{employee.visitCount}</TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(employee.lastVisitDate)}
-                    </TableCell>
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className={corporateHeaderRowClass}>
+                    <SortableTableHead column="name" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Name
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="department"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Department
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="visitCount"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Total Visits
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="lastVisitDate"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Last Visit
+                    </SortableTableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedEmployees.map((employee, index) => (
+                    <TableRow
+                      key={employee.id}
+                      className={zebraRowClass(index, "cursor-pointer")}
+                      onClick={() => navigate(`/dashboard/employees/${employee.id}`)}
+                    >
+                      <TableCell className="font-medium text-foreground">{employee.name}</TableCell>
+                      <TableCell>{employee.department}</TableCell>
+                      <TableCell>{employee.visitCount}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formatDate(employee.lastVisitDate)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
-        {!loading && !loadError && filteredEmployees.length > 0 && totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft />
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              >
-                Next
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
+        {!loading && !loadError && sortedEmployees.length > 0 && (
+          <TableRangeFooter
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            total={sortedEmployees.length}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            onNext={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+            label="employees"
+          />
         )}
       </div>
     </div>

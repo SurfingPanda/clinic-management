@@ -8,18 +8,22 @@ import {
   Eye,
   Pencil,
   FileDown,
-  ChevronLeft,
-  ChevronRight,
   Stethoscope,
   CalendarDays,
+  Clock,
   ClipboardList,
+  SlidersHorizontal,
+  MessageCircle,
+  History,
+  ClipboardCheck,
+  CalendarClock,
+  UserRound,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Separator } from "@/components/ui/separator"
 import {
   Dialog,
   DialogContent,
@@ -38,6 +42,18 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import {
+  useSortableTable,
+  SortableTableHead,
+  corporateHeaderRowClass,
+  zebraRowClass,
+  RowActions,
+  RowActionButton,
+  TableRangeFooter,
+  gradientButtonClass,
+  toolbarOutlineButtonClass,
+} from "@/components/dashboard/table-kit"
+import { SectionLabel, FormSection } from "@/components/dashboard/form-kit"
+import {
   addConsultation,
   getConsultations,
   updateConsultation,
@@ -48,6 +64,23 @@ import { getEmployees, type Employee } from "@/lib/employees"
 import { getCurrentUser } from "@/lib/auth"
 
 const ITEMS_PER_PAGE = 10
+
+type SortColumn = "date" | "time" | "employeeName" | "diagnosis" | "followUpDate"
+
+function getSortValue(consultation: Consultation, column: SortColumn): string {
+  switch (column) {
+    case "date":
+      return `${consultation.date}T${consultation.time}`
+    case "time":
+      return consultation.time
+    case "employeeName":
+      return consultation.employeeName.toLowerCase()
+    case "diagnosis":
+      return consultation.diagnosis.toLowerCase()
+    case "followUpDate":
+      return consultation.followUpDate ?? ""
+  }
+}
 
 type FormState = ConsultationInput
 
@@ -175,15 +208,22 @@ export default function Consultation() {
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredConsultations.length / ITEMS_PER_PAGE))
-  const paginatedConsultations = filteredConsultations.slice(
+  const { sortColumn, sortDirection, sortedItems: sortedConsultations, handleSort } = useSortableTable<
+    Consultation,
+    SortColumn
+  >(filteredConsultations, getSortValue)
+
+  const totalPages = Math.max(1, Math.ceil(sortedConsultations.length / ITEMS_PER_PAGE))
+  const paginatedConsultations = sortedConsultations.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
+  const rangeStart = sortedConsultations.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
+  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, sortedConsultations.length)
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, dateFrom, dateTo])
+  }, [search, dateFrom, dateTo, sortColumn, sortDirection])
 
   useEffect(() => {
     setCurrentPage((prev) => Math.min(prev, totalPages))
@@ -298,17 +338,19 @@ export default function Consultation() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
-            disabled={filteredConsultations.length === 0}
-            onClick={() => exportToXlsx(filteredConsultations)}
+            size="lg"
+            className={toolbarOutlineButtonClass}
+            disabled={sortedConsultations.length === 0}
+            onClick={() => exportToXlsx(sortedConsultations)}
           >
             <FileDown />
             Export to Excel
           </Button>
-          <Button onClick={openAddDialog}>
+          <Button size="lg" className={gradientButtonClass} onClick={openAddDialog}>
             <Plus />
             Add Record
           </Button>
@@ -324,7 +366,7 @@ export default function Consultation() {
             }
           }}
         >
-          <DialogContent className="sm:max-w-xl">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <div className="flex items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
@@ -344,30 +386,40 @@ export default function Consultation() {
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto px-1 py-0.5">
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={CalendarDays}>Visit Info</SectionLabel>
+              <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1 py-0.5">
+                <FormSection>
+                  <SectionLabel icon={CalendarDays} tone="blue">
+                    Visit Info
+                  </SectionLabel>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="date">Date</Label>
-                      <Input
-                        id="date"
-                        type="date"
-                        value={form.date}
-                        onChange={(event) => updateField("date", event.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="date"
+                          type="date"
+                          value={form.date}
+                          onChange={(event) => updateField("date", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="time">Time</Label>
-                      <Input
-                        id="time"
-                        type="time"
-                        value={form.time}
-                        onChange={(event) => updateField("time", event.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <Clock className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="time"
+                          type="time"
+                          value={form.time}
+                          onChange={(event) => updateField("time", event.target.value)}
+                          required
+                          className="bg-background pl-8"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -389,6 +441,7 @@ export default function Consultation() {
                         }
                       }}
                       required
+                      className="bg-background"
                     />
                     <datalist id="employee-names">
                       {employees.map((employee) => (
@@ -405,81 +458,106 @@ export default function Consultation() {
                       value={form.department}
                       onChange={(event) => updateField("department", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
-                </div>
+                </FormSection>
 
-                <Separator />
-
-                <div className="flex flex-col gap-3">
-                  <SectionLabel icon={ClipboardList}>Clinical Notes</SectionLabel>
+                <FormSection>
+                  <SectionLabel icon={ClipboardList} tone="violet">
+                    Clinical Notes
+                  </SectionLabel>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="chiefComplaint">Chief Complaint</Label>
+                    <Label htmlFor="chiefComplaint" className="flex items-center gap-1.5">
+                      <MessageCircle className="size-3.5 text-muted-foreground" />
+                      Chief Complaint
+                    </Label>
                     <Textarea
                       id="chiefComplaint"
                       placeholder="Primary reason for the consultation"
                       value={form.chiefComplaint}
                       onChange={(event) => updateField("chiefComplaint", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="history">History / Background</Label>
+                    <Label htmlFor="history" className="flex items-center gap-1.5">
+                      <History className="size-3.5 text-muted-foreground" />
+                      History / Background
+                    </Label>
                     <Textarea
                       id="history"
                       placeholder="Relevant medical history"
                       value={form.history}
                       onChange={(event) => updateField("history", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="diagnosis">Diagnosis</Label>
+                    <Label htmlFor="diagnosis" className="flex items-center gap-1.5">
+                      <ClipboardList className="size-3.5 text-muted-foreground" />
+                      Diagnosis
+                    </Label>
                     <Textarea
                       id="diagnosis"
                       placeholder="Clinical diagnosis"
                       value={form.diagnosis}
                       onChange={(event) => updateField("diagnosis", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="treatmentPlan">Treatment Plan</Label>
+                    <Label htmlFor="treatmentPlan" className="flex items-center gap-1.5">
+                      <ClipboardCheck className="size-3.5 text-muted-foreground" />
+                      Treatment Plan
+                    </Label>
                     <Textarea
                       id="treatmentPlan"
                       placeholder="Recommended treatment"
                       value={form.treatmentPlan}
                       onChange={(event) => updateField("treatmentPlan", event.target.value)}
                       required
+                      className="bg-background"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
-                      <Label htmlFor="followUpDate">Follow-up Date (optional)</Label>
+                      <Label htmlFor="followUpDate" className="flex items-center gap-1.5">
+                        <CalendarClock className="size-3.5 text-muted-foreground" />
+                        Follow-up Date (optional)
+                      </Label>
                       <Input
                         id="followUpDate"
                         type="date"
                         value={form.followUpDate ?? ""}
                         onChange={(event) => updateField("followUpDate", event.target.value)}
+                        className="bg-background"
                       />
                     </div>
                     <div className="flex flex-col gap-2">
-                      <Label htmlFor="nurseName">Attending Nurse / Doctor</Label>
+                      <Label htmlFor="nurseName" className="flex items-center gap-1.5">
+                        <UserRound className="size-3.5 text-muted-foreground" />
+                        Attending Nurse / Doctor
+                      </Label>
                       <Input
                         id="nurseName"
                         placeholder="Nurse Joy"
                         value={form.nurseName}
                         onChange={(event) => updateField("nurseName", event.target.value)}
                         required
+                        className="bg-background"
                       />
                     </div>
                   </div>
-                </div>
+                </FormSection>
 
                 {formError && (
                   <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -502,7 +580,12 @@ export default function Consultation() {
         </Dialog>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-muted/25 p-4">
+        <div className="flex items-center gap-1.5 pb-2 pr-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <SlidersHorizontal className="size-3.5" />
+          Filters
+        </div>
+
         <div className="flex min-w-48 flex-1 flex-col gap-2">
           <Label htmlFor="search" className="text-xs text-muted-foreground">
             Search
@@ -514,7 +597,7 @@ export default function Consultation() {
               placeholder="Search employee name…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-8"
+              className="bg-background pl-8"
             />
           </div>
         </div>
@@ -528,7 +611,7 @@ export default function Consultation() {
             type="date"
             value={dateFrom}
             onChange={(event) => setDateFrom(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -541,7 +624,7 @@ export default function Consultation() {
             type="date"
             value={dateTo}
             onChange={(event) => setDateTo(event.target.value)}
-            className="w-fit"
+            className="w-fit bg-background"
           />
         </div>
 
@@ -585,100 +668,106 @@ export default function Consultation() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Diagnosis</TableHead>
-                  <TableHead>Follow-up</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedConsultations.map((consultation) => (
-                  <TableRow key={consultation.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(consultation.date)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatTime(consultation.time)}
-                    </TableCell>
-                    <TableCell className="font-medium text-foreground">
-                      {consultation.employeeId ? (
-                        <Link
-                          to={`/dashboard/employees/${consultation.employeeId}`}
-                          className="hover:text-primary hover:underline"
-                        >
-                          {consultation.employeeName}
-                        </Link>
-                      ) : (
-                        consultation.employeeName
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-56 whitespace-normal">{consultation.diagnosis}</TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {consultation.followUpDate ? formatDate(consultation.followUpDate) : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="View consultation"
-                          onClick={() => setViewingConsultation(consultation)}
-                        >
-                          <Eye />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Edit consultation"
-                          onClick={() => openEditDialog(consultation)}
-                        >
-                          <Pencil />
-                        </Button>
-                      </div>
-                    </TableCell>
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className={corporateHeaderRowClass}>
+                    <SortableTableHead column="date" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Date
+                    </SortableTableHead>
+                    <SortableTableHead column="time" active={sortColumn} direction={sortDirection} onSort={handleSort}>
+                      Time
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="employeeName"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Employee
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="diagnosis"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Diagnosis
+                    </SortableTableHead>
+                    <SortableTableHead
+                      column="followUpDate"
+                      active={sortColumn}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Follow-up
+                    </SortableTableHead>
+                    <TableHead className="text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      Actions
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedConsultations.map((consultation, index) => (
+                    <TableRow key={consultation.id} className={zebraRowClass(index)}>
+                      <TableCell className="whitespace-nowrap">
+                        {formatDate(consultation.date)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formatTime(consultation.time)}
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        {consultation.employeeId ? (
+                          <Link
+                            to={`/dashboard/employees/${consultation.employeeId}`}
+                            className="hover:text-primary hover:underline"
+                          >
+                            {consultation.employeeName}
+                          </Link>
+                        ) : (
+                          consultation.employeeName
+                        )}
+                      </TableCell>
+                      <TableCell className="max-w-56 whitespace-normal">{consultation.diagnosis}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {consultation.followUpDate ? formatDate(consultation.followUpDate) : "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <RowActions className="ml-auto">
+                          <RowActionButton
+                            aria-label="View consultation"
+                            onClick={() => setViewingConsultation(consultation)}
+                          >
+                            <Eye />
+                          </RowActionButton>
+                          <RowActionButton
+                            tone="primary"
+                            aria-label="Edit consultation"
+                            onClick={() => openEditDialog(consultation)}
+                          >
+                            <Pencil />
+                          </RowActionButton>
+                        </RowActions>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
-        {!loading && !loadError && filteredConsultations.length > 0 && totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              >
-                <ChevronLeft />
-                Previous
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              >
-                Next
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
+        {!loading && !loadError && sortedConsultations.length > 0 && (
+          <TableRangeFooter
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            total={sortedConsultations.length}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            onNext={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+          />
         )}
       </div>
 
@@ -747,15 +836,6 @@ export default function Consultation() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-function SectionLabel({ icon: Icon, children }: { icon: typeof CalendarDays; children: string }) {
-  return (
-    <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      <Icon className="size-3.5" />
-      {children}
     </div>
   )
 }

@@ -8,9 +8,12 @@ import {
   Trash2,
   TriangleAlert,
   CalendarClock,
+  CalendarDays,
   Clock,
   User,
   CalendarX2,
+  FileText,
+  Tag,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -27,6 +30,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog"
+import { SectionLabel, FormSection } from "@/components/dashboard/form-kit"
 import {
   getCalendarEvents,
   addCalendarEvent,
@@ -566,108 +570,135 @@ export default function CalendarPage() {
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                placeholder="Annual physical exam"
-                value={form.title}
-                onChange={(event) => updateField("title", event.target.value)}
-                required
-              />
-            </div>
+            <FormSection>
+              <SectionLabel icon={CalendarClock} tone="blue">
+                Entry Details
+              </SectionLabel>
 
-            <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="type">Type</Label>
-                <Select
-                  items={TYPE_OPTIONS}
-                  value={form.type}
-                  onValueChange={(value) => updateField("type", (value ?? "appointment") as CalendarEventType)}
-                >
-                  <SelectTrigger id="type" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TYPE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
+                <Label htmlFor="title">Title</Label>
+                <Input
+                  id="title"
+                  placeholder="Annual physical exam"
+                  value={form.title}
+                  onChange={(event) => updateField("title", event.target.value)}
+                  required
+                  className="bg-background"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="type" className="flex items-center gap-1.5">
+                    <Tag className="size-3.5 text-muted-foreground" />
+                    Type
+                  </Label>
+                  <Select
+                    items={TYPE_OPTIONS}
+                    value={form.type}
+                    onValueChange={(value) => updateField("type", (value ?? "appointment") as CalendarEventType)}
+                  >
+                    <SelectTrigger id="type" className="w-full bg-background">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TYPE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="time">Time (optional)</Label>
+                  <div className="relative">
+                    <Clock className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="time"
+                      type="time"
+                      value={form.time}
+                      onChange={(event) => updateField("time", event.target.value)}
+                      className="bg-background pl-8"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="date">Date</Label>
+                <div className="relative">
+                  <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="date"
+                    type="date"
+                    value={form.date}
+                    onChange={(event) => updateField("date", event.target.value)}
+                    required
+                    className="bg-background pl-8"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="employeeName" className="flex items-center gap-1.5">
+                    <User className="size-3.5 text-muted-foreground" />
+                    Employee (optional)
+                  </Label>
+                  <Input
+                    id="employeeName"
+                    list="calendar-employee-names"
+                    placeholder="Juan Dela Cruz"
+                    value={form.employeeName}
+                    onChange={(event) => {
+                      const name = event.target.value
+                      updateField("employeeName", name)
+                      if (!form.department) {
+                        const match = employees.find(
+                          (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
+                        )
+                        if (match) updateField("department", match.department)
+                      }
+                    }}
+                    className="bg-background"
+                  />
+                  <datalist id="calendar-employee-names">
+                    {employees.map((employee) => (
+                      <option key={employee.id} value={employee.name} />
                     ))}
-                  </SelectContent>
-                </Select>
+                  </datalist>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="department">Department (optional)</Label>
+                  <Input
+                    id="department"
+                    placeholder="IT Department"
+                    value={form.department}
+                    onChange={(event) => updateField("department", event.target.value)}
+                    className="bg-background"
+                  />
+                </div>
               </div>
+
               <div className="flex flex-col gap-2">
-                <Label htmlFor="time">Time (optional)</Label>
-                <Input
-                  id="time"
-                  type="time"
-                  value={form.time}
-                  onChange={(event) => updateField("time", event.target.value)}
+                <Label htmlFor="notes" className="flex items-center gap-1.5">
+                  <FileText className="size-3.5 text-muted-foreground" />
+                  Notes (optional)
+                </Label>
+                <Textarea
+                  id="notes"
+                  placeholder="Any additional details"
+                  value={form.notes}
+                  onChange={(event) => updateField("notes", event.target.value)}
+                  className="bg-background"
                 />
               </div>
-            </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="date">Date</Label>
-              <Input
-                id="date"
-                type="date"
-                value={form.date}
-                onChange={(event) => updateField("date", event.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="employeeName">Employee (optional)</Label>
-                <Input
-                  id="employeeName"
-                  list="calendar-employee-names"
-                  placeholder="Juan Dela Cruz"
-                  value={form.employeeName}
-                  onChange={(event) => {
-                    const name = event.target.value
-                    updateField("employeeName", name)
-                    if (!form.department) {
-                      const match = employees.find(
-                        (employee) => employee.name.toLowerCase() === name.trim().toLowerCase()
-                      )
-                      if (match) updateField("department", match.department)
-                    }
-                  }}
-                />
-                <datalist id="calendar-employee-names">
-                  {employees.map((employee) => (
-                    <option key={employee.id} value={employee.name} />
-                  ))}
-                </datalist>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="department">Department (optional)</Label>
-                <Input
-                  id="department"
-                  placeholder="IT Department"
-                  value={form.department}
-                  onChange={(event) => updateField("department", event.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="notes">Notes (optional)</Label>
-              <Textarea
-                id="notes"
-                placeholder="Any additional details"
-                value={form.notes}
-                onChange={(event) => updateField("notes", event.target.value)}
-              />
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Scheduled by {editingEvent?.createdBy ?? getCurrentUser()?.name ?? "you"}
-            </p>
+              <p className="text-xs text-muted-foreground">
+                Scheduled by {editingEvent?.createdBy ?? getCurrentUser()?.name ?? "you"}
+              </p>
+            </FormSection>
 
             {formError && (
               <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">

@@ -69,7 +69,7 @@ const TAB_CONFIG: Record<
   {
     label: string
     icon: LucideIcon
-    activeClass: string
+    textClass: string
     iconChipClass: string
     dotClass: string
     accentClass: string
@@ -79,7 +79,7 @@ const TAB_CONFIG: Record<
   visitation: {
     label: "Visitations",
     icon: ClipboardList,
-    activeClass: "bg-primary/10 text-primary",
+    textClass: "text-primary",
     iconChipClass: "bg-primary/10 text-primary",
     dotClass: "border-primary",
     accentClass: "border-l-primary",
@@ -88,7 +88,7 @@ const TAB_CONFIG: Record<
   consultation: {
     label: "Consultations",
     icon: Stethoscope,
-    activeClass: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+    textClass: "text-violet-600 dark:text-violet-400",
     iconChipClass: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
     dotClass: "border-violet-500",
     accentClass: "border-l-violet-500",
@@ -97,7 +97,7 @@ const TAB_CONFIG: Record<
   bp: {
     label: "BP Checks",
     icon: HeartPulse,
-    activeClass: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    textClass: "text-rose-600 dark:text-rose-400",
     iconChipClass: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
     dotClass: "border-rose-500",
     accentClass: "border-l-rose-500",
@@ -106,7 +106,7 @@ const TAB_CONFIG: Record<
   incident: {
     label: "Incident Reports",
     icon: TriangleAlert,
-    activeClass: "bg-destructive/10 text-destructive",
+    textClass: "text-destructive",
     iconChipClass: "bg-destructive/10 text-destructive",
     dotClass: "border-destructive",
     accentClass: "border-l-destructive",
@@ -115,7 +115,7 @@ const TAB_CONFIG: Record<
   absence: {
     label: "Absences",
     icon: CalendarX,
-    activeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    textClass: "text-amber-600 dark:text-amber-400",
     iconChipClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
     dotClass: "border-amber-500",
     accentClass: "border-l-amber-500",
@@ -242,20 +242,13 @@ export default function EmployeeDetail() {
         data && (
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <div className="rounded-xl border border-border/60 bg-background p-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <UserRound className="size-4.5" />
-                  </span>
-                  <h3 className="font-heading text-base font-semibold text-foreground">Profile</h3>
-                </div>
-
-                <div className="mt-5 flex items-center gap-4">
-                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-lg font-semibold text-primary ring-1 ring-primary/15">
+              <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
+                <div className="flex items-center gap-4 bg-muted/25 p-5">
+                  <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 font-heading text-lg font-semibold text-white shadow-sm ring-4 ring-background">
                     {initials(data.employee.name)}
                   </span>
-                  <div>
-                    <p className="font-heading text-xl font-semibold tracking-tight text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-heading text-xl font-semibold tracking-tight text-foreground">
                       {data.employee.name}
                     </p>
                     <Badge variant="secondary" className="mt-1.5">
@@ -264,41 +257,54 @@ export default function EmployeeDetail() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border/60 pt-5">
-                  <ProfileField label="Total Visits" value={String(totalRecords)} />
-                  <ProfileField label="Last Visit" value={lastVisitDate ? formatDate(lastVisitDate) : "—"} />
+                <div className="grid grid-cols-2 divide-x divide-border/60 border-t border-border/60">
+                  <div className="p-4">
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      Total Visits
+                    </p>
+                    <p className="mt-1 font-heading text-xl font-semibold text-foreground">
+                      {totalRecords}
+                    </p>
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      Last Visit
+                    </p>
+                    <p className="mt-1 font-heading text-xl font-semibold text-foreground">
+                      {lastVisitDate ? formatDate(lastVisitDate) : "—"}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-4">
+              <div className="mt-6 flex flex-wrap gap-1 rounded-xl border border-border/60 bg-muted/25 p-1.5">
                 {TAB_ORDER.map((key) => {
                   const config = TAB_CONFIG[key]
                   const Icon = config.icon
+                  const active = tab === key
                   return (
                     <button
                       key={key}
                       type="button"
                       onClick={() => setTab(key)}
                       className={cn(
-                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                        tab === key
-                          ? config.activeClass
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all",
+                        active
+                          ? cn("bg-background shadow-sm", config.textClass)
+                          : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <Icon className="size-4" />
                       {config.label}
-                      <span className={tab === key ? "opacity-80" : "opacity-60"}>
-                        ({tabCounts[key]})
-                      </span>
+                      <span className={active ? "opacity-70" : "opacity-60"}>({tabCounts[key]})</span>
                     </button>
                   )
                 })}
               </div>
 
               {activeList.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-end gap-3">
-                  <div className="flex flex-col gap-2">
+                <div className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-border/60 bg-muted/15 p-3">
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="dateFrom" className="text-xs text-muted-foreground">
                       Date from
                     </Label>
@@ -307,10 +313,10 @@ export default function EmployeeDetail() {
                       type="date"
                       value={dateFrom}
                       onChange={(event) => setDateFrom(event.target.value)}
-                      className="w-fit"
+                      className="w-fit bg-background"
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="dateTo" className="text-xs text-muted-foreground">
                       to
                     </Label>
@@ -319,7 +325,7 @@ export default function EmployeeDetail() {
                       type="date"
                       value={dateTo}
                       onChange={(event) => setDateTo(event.target.value)}
-                      className="w-fit"
+                      className="w-fit bg-background"
                     />
                   </div>
                   {hasFilters && (
@@ -367,15 +373,19 @@ export default function EmployeeDetail() {
                 ) : (
                   <>
                     <div className="flex flex-col">
-                      {visibleList.map((entry, index) => (
+                      {visibleList.map((entry, index) => {
+                        const Icon = TAB_CONFIG[tab].icon
+                        return (
                         <div key={entry.id} className="flex gap-3">
                           <div className="flex flex-col items-center">
                             <span
                               className={cn(
-                                "mt-1.5 size-2.5 shrink-0 rounded-full border-2 bg-background",
-                                TAB_CONFIG[tab].dotClass
+                                "flex size-7 shrink-0 items-center justify-center rounded-full ring-4 ring-background",
+                                TAB_CONFIG[tab].iconChipClass
                               )}
-                            />
+                            >
+                              <Icon className="size-3.5" />
+                            </span>
                             {index !== visibleList.length - 1 && (
                               <span className="w-px flex-1 bg-border" />
                             )}
@@ -384,7 +394,7 @@ export default function EmployeeDetail() {
                           <div className="min-w-0 flex-1 pb-4">
                             <div
                               className={cn(
-                                "rounded-xl border border-l-4 border-border/60 bg-background p-4",
+                                "rounded-xl border border-l-4 border-border/60 bg-background p-4 transition-shadow hover:shadow-sm",
                                 TAB_CONFIG[tab].accentClass
                               )}
                             >
@@ -406,7 +416,8 @@ export default function EmployeeDetail() {
                             </div>
                           </div>
                         </div>
-                      ))}
+                        )
+                      })}
                     </div>
 
                     {visibleCount < filteredList.length && (
@@ -430,7 +441,7 @@ export default function EmployeeDetail() {
             </div>
 
             <div className="flex flex-col gap-4">
-              <div className="rounded-xl border border-border/60 bg-background p-4">
+              <div className="rounded-xl border border-border/60 bg-background p-4 shadow-sm">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <History className="size-4.5" />
@@ -440,67 +451,78 @@ export default function EmployeeDetail() {
                   </h3>
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
+                <div className="mt-4 flex flex-col gap-1.5">
                   {TAB_ORDER.map((key) => {
                     const config = TAB_CONFIG[key]
                     const Icon = config.icon
+                    const active = tab === key
                     return (
-                      <div key={key}>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setTab(key)}
+                        className={cn(
+                          "flex items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors",
+                          active
+                            ? "border-border bg-muted/40"
+                            : "border-transparent hover:bg-muted/30"
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5">
                           <span
                             className={cn(
-                              "flex size-5 shrink-0 items-center justify-center rounded-md",
+                              "flex size-7 shrink-0 items-center justify-center rounded-md",
                               config.iconChipClass
                             )}
                           >
-                            <Icon className="size-3" />
+                            <Icon className="size-3.5" />
                           </span>
-                          {config.label}
-                        </div>
-                        <p className="mt-1 font-heading text-lg font-semibold text-foreground">
+                          <span className="text-sm text-foreground">{config.label}</span>
+                        </span>
+                        <span className="font-heading text-base font-semibold text-foreground">
                           {tabCounts[key]}
-                        </p>
-                      </div>
+                        </span>
+                      </button>
                     )
                   })}
                 </div>
 
-                <div className="mt-5 border-t border-border/60 pt-5">
-                  <ProfileField
-                    label="Days Since Last Visit"
-                    value={lastVisitDate ? `${daysSince(lastVisitDate)} days` : "—"}
-                    tone={lastVisitDate && daysSince(lastVisitDate) > 60 ? "warning" : "default"}
-                  />
-                </div>
+                {(() => {
+                  const days = lastVisitDate ? daysSince(lastVisitDate) : null
+                  const overdue = days !== null && days > 60
+                  return (
+                    <div
+                      className={cn(
+                        "mt-4 rounded-lg border p-4",
+                        overdue
+                          ? "border-amber-300 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10"
+                          : "border-border/60 bg-muted/20"
+                      )}
+                    >
+                      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        Days Since Last Visit
+                      </p>
+                      <p
+                        className={cn(
+                          "mt-1 font-heading text-2xl font-semibold",
+                          overdue ? "text-amber-700 dark:text-amber-400" : "text-foreground"
+                        )}
+                      >
+                        {days !== null ? `${days} days` : "—"}
+                      </p>
+                      {overdue && (
+                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                          Overdue for a routine check-in.
+                        </p>
+                      )}
+                    </div>
+                  )
+                })()}
               </div>
             </div>
           </div>
         )
       )}
-    </div>
-  )
-}
-
-function ProfileField({
-  label,
-  value,
-  tone = "default",
-}: {
-  label: string
-  value: string
-  tone?: "default" | "warning"
-}) {
-  return (
-    <div>
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p
-        className={cn(
-          "mt-1 font-heading text-lg font-semibold",
-          tone === "warning" ? "text-amber-600 dark:text-amber-400" : "text-foreground"
-        )}
-      >
-        {value}
-      </p>
     </div>
   )
 }
