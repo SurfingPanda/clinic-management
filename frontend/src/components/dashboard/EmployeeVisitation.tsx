@@ -18,7 +18,10 @@ import {
   MessageCircle,
   ClipboardCheck,
   FileText,
+  Printer,
 } from "lucide-react"
+import { getCurrentUser } from "@/lib/auth"
+import { printVisitationForm } from "@/lib/clinicDocuments"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -929,6 +932,12 @@ export default function EmployeeVisitation() {
                             <Eye />
                           </RowActionButton>
                           <RowActionButton
+                            aria-label="Print visit form"
+                            onClick={() => printVisitationForm(record, getCurrentUser()?.name ?? "")}
+                          >
+                            <Printer />
+                          </RowActionButton>
+                          <RowActionButton
                             tone="primary"
                             aria-label="Edit visitation record"
                             onClick={() => openEditDialog(record)}
@@ -1004,6 +1013,14 @@ export default function EmployeeVisitation() {
 
               <DialogFooter className="-mx-1">
                 <DialogClose render={<Button type="button" variant="outline" />}>Close</DialogClose>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => printVisitationForm(viewingRecord, getCurrentUser()?.name ?? "")}
+                >
+                  <Printer />
+                  Print
+                </Button>
                 <Button
                   type="button"
                   variant="outline"

@@ -9,7 +9,18 @@ import {
   ArrowRight,
   CalendarRange,
   X,
+  FileDown,
+  Printer,
 } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { downloadCsv } from "@/lib/csv"
+import { printComplianceReport } from "@/lib/clinicDocuments"
+import { getCurrentUser } from "@/lib/auth"
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -156,6 +167,95 @@ export default function Reports() {
 
   const periodLabel = selectedMonth ? formatMonthLabel(selectedMonth) : "All time"
 
+  function scopedData() {
+    if (!data) return null
+    const inMonth = (date: string) => !selectedMonth || date.startsWith(selectedMonth)
+    return {
+      visitations: data.visitations.filter((v) => inMonth(v.date)),
+      bpRecords: data.bpRecords.filter((r) => inMonth(r.date)),
+      incidentReports: data.incidentReports.filter((r) => inMonth(r.accidentDate)),
+      medicines: data.medicines,
+    }
+  }
+
+  function exportCsv(kind: "visitations" | "bp" | "incidents" | "inventory") {
+    const scoped = scopedData()
+    if (!scoped) return
+    const stamp = selectedMonth || new Date().toISOString().slice(0, 10)
+
+    if (kind === "visitations") {
+      downloadCsv(
+        `visitations-${stamp}.csv`,
+        ["Date", "Time", "Employee", "Department", "Complaint", "Assessment", "Medicine", "Remarks"],
+        scoped.visitations.map((v) => [
+          v.date,
+          v.time,
+          v.patientName,
+          v.department,
+          v.complaint,
+          v.assessment,
+          v.medicines.map((m) => `${m.medicineName ?? "Unknown"} x${m.quantity}`).join("; "),
+          v.remarks,
+        ])
+      )
+    } else if (kind === "bp") {
+      downloadCsv(
+        `bp-monitoring-${stamp}.csv`,
+        ["Date", "Employee", "Department", "Systolic", "Diastolic", "Category"],
+        scoped.bpRecords.map((r) => [
+          r.date,
+          r.employeeName,
+          r.department,
+          r.systolic,
+          r.diastolic,
+          getBpCategory(r.systolic, r.diastolic).label,
+        ])
+      )
+    } else if (kind === "incidents") {
+      downloadCsv(
+        `incident-reports-${stamp}.csv`,
+        ["Date", "Time", "Employee", "Age", "Gender", "Body Part", "Nature of Injury", "Location", "Description", "Treatment", "Nurse"],
+        scoped.incidentReports.map((r) => [
+          r.accidentDate,
+          r.accidentTime,
+          r.employeeName,
+          r.age,
+          r.gender,
+          r.affectedBodyPart,
+          r.natureOfInjury,
+          r.location,
+          r.description,
+          r.treatmentPerformed,
+          r.nurseName,
+        ])
+      )
+    } else {
+      downloadCsv(
+        `inventory-${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Medicine", "Unit", "Stock", "Expiry Date", "Status", "Days Remaining", "Reorder Soon"],
+        scoped.medicines.map((m) => [
+          m.name,
+          m.unit,
+          m.stock,
+          m.expiryDate,
+          m.status,
+          m.daysRemaining,
+          m.reorderSoon ? "Yes" : "No",
+        ])
+      )
+    }
+  }
+
+  function printReport() {
+    const scoped = scopedData()
+    if (!scoped) return
+    printComplianceReport({
+      periodLabel,
+      generatedBy: getCurrentUser()?.name ?? "Clinic staff",
+      ...scoped,
+    })
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -190,6 +290,25 @@ export default function Reports() {
               All Time
             </Button>
           )}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              disabled={!data}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 text-sm font-medium shadow-sm outline-none transition-all hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+            >
+              <FileDown className="size-4" />
+              Export CSV
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => exportCsv("visitations")}>Visitations</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportCsv("bp")}>BP monitoring</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportCsv("incidents")}>Incident reports</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportCsv("inventory")}>Inventory</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button type="button" size="sm" disabled={!data} onClick={printReport}>
+            <Printer />
+            Print / PDF
+          </Button>
         </div>
       </div>
 

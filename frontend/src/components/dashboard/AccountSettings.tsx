@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   TriangleAlert,
@@ -9,12 +9,23 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Camera,
+  Trash2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { getCurrentUser, updateProfile, updatePassword, clearToken, roleLabel } from "@/lib/auth"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import {
+  getCurrentUser,
+  updateProfile,
+  updatePassword,
+  uploadProfilePhoto,
+  removeProfilePhoto,
+  clearToken,
+  roleLabel,
+} from "@/lib/auth"
 import { getSessions, revokeSession, type Session } from "@/lib/sessions"
 
 function getErrorMessage(error: unknown) {
@@ -51,6 +62,11 @@ export default function AccountSettings() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState("")
   const [profileSuccess, setProfileSuccess] = useState(false)
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState(currentUser?.profile_photo_url ?? null)
+  const [photoLoadFailed, setPhotoLoadFailed] = useState(false)
+  const [photoSaving, setPhotoSaving] = useState(false)
+  const [photoError, setPhotoError] = useState("")
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
@@ -76,6 +92,10 @@ export default function AccountSettings() {
   useEffect(() => {
     loadSessions()
   }, [])
+
+  useEffect(() => {
+    setPhotoLoadFailed(false)
+  }, [profilePhotoUrl])
 
   const sessionsTotalPages = Math.max(1, Math.ceil(sessions.length / SESSIONS_PER_PAGE))
   const paginatedSessions = sessions.slice(
@@ -138,6 +158,45 @@ export default function AccountSettings() {
     }
   }
 
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const photo = event.target.files?.[0]
+    event.target.value = ""
+    if (!photo) return
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type)) {
+      setPhotoError("Choose a JPG, PNG, or WebP image.")
+      return
+    }
+    if (photo.size > 2 * 1024 * 1024) {
+      setPhotoError("The profile photo must be 2 MB or smaller.")
+      return
+    }
+
+    setPhotoSaving(true)
+    setPhotoError("")
+    try {
+      const user = await uploadProfilePhoto(photo)
+      setProfilePhotoUrl(user.profile_photo_url)
+    } catch (error) {
+      setPhotoError(getErrorMessage(error))
+    } finally {
+      setPhotoSaving(false)
+    }
+  }
+
+  async function handleRemovePhoto() {
+    setPhotoSaving(true)
+    setPhotoError("")
+    try {
+      await removeProfilePhoto()
+      setProfilePhotoUrl(null)
+    } catch (error) {
+      setPhotoError(getErrorMessage(error))
+    } finally {
+      setPhotoSaving(false)
+    }
+  }
+
   if (!currentUser) return null
 
   return (
@@ -149,11 +208,22 @@ export default function AccountSettings() {
         Manage your profile information and password.
       </p>
 
-      <div className="mt-6 flex items-center gap-4 rounded-xl border border-border/60 bg-background p-5">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-xl font-semibold text-primary ring-1 ring-primary/15">
-          {initials(currentUser.name)}
-        </span>
-        <div>
+      <div className="mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-border/60 bg-background p-5">
+        <Avatar className="size-16">
+          {profilePhotoUrl && !photoLoadFailed ? (
+            <img
+              src={profilePhotoUrl}
+              alt={currentUser.name}
+              className="size-full rounded-full object-cover"
+              onError={() => setPhotoLoadFailed(true)}
+            />
+          ) : (
+            <AvatarFallback className="bg-primary/10 font-heading text-xl font-semibold text-primary">
+              {initials(currentUser.name)}
+            </AvatarFallback>
+          )}
+        </Avatar>
+        <div className="min-w-0 flex-1">
           <h3 className="font-heading text-xl font-semibold tracking-tight text-foreground">
             {currentUser.name}
           </h3>
@@ -161,6 +231,45 @@ export default function AccountSettings() {
             {roleLabel(currentUser.role)}
           </Badge>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={handlePhotoChange}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={photoSaving}
+            onClick={() => photoInputRef.current?.click()}
+          >
+            <Camera />
+            {photoSaving ? "Uploading…" : profilePhotoUrl ? "Change photo" : "Upload photo"}
+          </Button>
+          {profilePhotoUrl && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={photoSaving}
+              onClick={handleRemovePhoto}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 />
+              Remove
+            </Button>
+          )}
+        </div>
+        <p className="basis-full text-xs text-muted-foreground">
+          JPG, PNG, or WebP. Maximum file size 2 MB.
+        </p>
+        {photoError && (
+          <div className="flex basis-full items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            {photoError}
+          </div>
+        )}
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">

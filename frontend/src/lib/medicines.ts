@@ -4,7 +4,19 @@ export const LOW_STOCK_THRESHOLD = 10
 
 export type MedicineStatus = "active" | "inactive"
 
+export interface MedicineBatch {
+  id: number
+  quantityReceived: number
+  quantityRemaining: number
+  expiryDate: string | null
+  receivedAt: string
+  isExpired: boolean
+}
+
 export interface Medicine {
+  batches: MedicineBatch[]
+  /** Units in expired batches (still counted in `stock`, but can't be dispensed). */
+  expiredQuantity: number
   id: number
   name: string
   unit: string
@@ -68,6 +80,29 @@ export async function updateMedicine(id: number, input: MedicineInput): Promise<
       ...authHeaders(),
     },
     body: JSON.stringify(input),
+  })
+
+  if (!response.ok) {
+    throw new Error(await parseJsonError(response))
+  }
+
+  const body = await response.json()
+  return body.data as Medicine
+}
+
+export async function restockMedicine(
+  id: number,
+  quantity: number,
+  expiryDate: string | null
+): Promise<Medicine> {
+  const response = await fetch(`${API_URL}/medicines/${id}/restock`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...authHeaders(),
+    },
+    body: JSON.stringify({ quantity, expiryDate }),
   })
 
   if (!response.ok) {

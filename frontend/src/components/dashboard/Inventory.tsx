@@ -13,6 +13,7 @@ import {
   Clock,
   CalendarX,
   SlidersHorizontal,
+  PackagePlus,
 } from "lucide-react"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
@@ -60,6 +61,7 @@ import {
   addMedicine,
   deleteMedicine,
   getMedicines,
+  restockMedicine,
   updateMedicine,
   LOW_STOCK_THRESHOLD,
   type Medicine,
@@ -185,6 +187,12 @@ export default function Inventory() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState("")
+
+  const [restockTarget, setRestockTarget] = useState<Medicine | null>(null)
+  const [restockQty, setRestockQty] = useState("")
+  const [restockExpiry, setRestockExpiry] = useState("")
+  const [restocking, setRestocking] = useState(false)
+  const [restockError, setRestockError] = useState("")
 
   const [deleteTarget, setDeleteTarget] = useState<Medicine | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -329,6 +337,37 @@ export default function Inventory() {
       setFormError(getErrorMessage(error))
     } finally {
       setSaving(false)
+    }
+  }
+
+  function openRestockDialog(medicine: Medicine) {
+    setRestockTarget(medicine)
+    setRestockQty("")
+    setRestockExpiry("")
+    setRestockError("")
+  }
+
+  async function handleRestock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!restockTarget) return
+
+    const quantity = Number(restockQty)
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setRestockError("Enter a whole number of at least 1.")
+      return
+    }
+
+    setRestocking(true)
+    setRestockError("")
+
+    try {
+      const updated = await restockMedicine(restockTarget.id, quantity, restockExpiry || null)
+      setMedicines((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+      setRestockTarget(null)
+    } catch (error) {
+      setRestockError(getErrorMessage(error))
+    } finally {
+      setRestocking(false)
     }
   }
 
@@ -503,6 +542,109 @@ export default function Inventory() {
           </DialogContent>
         </Dialog>
         </div>
+
+        <Dialog
+          open={restockTarget !== null}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) {
+              setRestockTarget(null)
+              setRestockError("")
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <form onSubmit={handleRestock} className="flex flex-col gap-4">
+              <DialogHeader>
+                <DialogTitle>Add stock</DialogTitle>
+                <DialogDescription>
+                  {restockTarget && (
+                    <>
+                      <strong className="text-foreground">{restockTarget.name}</strong> currently has{" "}
+                      {restockTarget.stock} {restockTarget.unit.toLowerCase()}(s) on hand.
+                    </>
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="restockQty">Quantity received</Label>
+                <Input
+                  id="restockQty"
+                  type="number"
+                  min={1}
+                  step={1}
+                  required
+                  autoFocus
+                  value={restockQty}
+                  onChange={(e) => setRestockQty(e.target.value)}
+                />
+                {restockTarget && Number(restockQty) > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    New total: {restockTarget.stock + Number(restockQty)}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="restockExpiry">Batch expiry date (optional)</Label>
+                <Input
+                  id="restockExpiry"
+                  type="date"
+                  min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
+                  value={restockExpiry}
+                  onChange={(e) => setRestockExpiry(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Tracked as its own batch. Batches with the earliest expiry are dispensed first.
+                </p>
+              </div>
+
+              {restockTarget && restockTarget.batches.length > 0 && (
+                <div className="rounded-lg border border-border/60">
+                  <p className="border-b border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                    Current batches
+                  </p>
+                  <ul className="divide-y divide-border/60 text-sm">
+                    {restockTarget.batches.map((batch) => (
+                      <li key={batch.id} className="flex items-center justify-between px-3 py-1.5">
+                        <span>
+                          {batch.quantityRemaining}{" "}
+                          <span className="text-muted-foreground">
+                            of {batch.quantityReceived} · received {formatDate(batch.receivedAt)}
+                          </span>
+                        </span>
+                        {batch.expiryDate ? (
+                          <span className={batch.isExpired ? "font-medium text-destructive" : "text-muted-foreground"}>
+                            {batch.isExpired ? "Expired " : "Exp. "}
+                            {formatDate(batch.expiryDate)}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">No expiry</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {restockError && (
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                  {restockError}
+                </div>
+              )}
+
+              <DialogFooter>
+                <DialogClose render={<Button type="button" variant="outline" disabled={restocking} />}>
+                  Cancel
+                </DialogClose>
+                <Button type="submit" className={gradientButtonClass} disabled={restocking}>
+                  {restocking ? "Adding…" : "Add stock"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         <Dialog
           open={deleteTarget !== null}
@@ -840,6 +982,16 @@ export default function Inventory() {
                         ) : (
                           <span className="text-muted-foreground">{formatDate(medicine.expiryDate)}</span>
                         )}
+                        {medicine.batches.length > 1 && (
+                          <span className="ml-1.5 text-xs text-muted-foreground">
+                            · {medicine.batches.length} batches
+                          </span>
+                        )}
+                        {!medicine.isExpired && medicine.expiredQuantity > 0 && (
+                          <span className="mt-0.5 block text-xs text-destructive">
+                            {medicine.expiredQuantity} expired
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
                         {formatDateTime(medicine.updatedAt)}
@@ -859,6 +1011,13 @@ export default function Inventory() {
                       </TableCell>
                       <TableCell className="text-right">
                         <RowActions className="ml-auto">
+                          <RowActionButton
+                            aria-label={`Add stock to ${medicine.name}`}
+                            title="Add stock"
+                            onClick={() => openRestockDialog(medicine)}
+                          >
+                            <PackagePlus />
+                          </RowActionButton>
                           <RowActionButton
                             tone="primary"
                             aria-label={`Edit ${medicine.name}`}

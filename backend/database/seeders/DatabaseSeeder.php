@@ -48,10 +48,14 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($medicines as $medicine) {
-            Medicine::firstOrCreate(
+            $record = Medicine::firstOrCreate(
                 ['name' => $medicine['name']],
-                ['unit' => $medicine['unit'], 'stock' => $medicine['stock'], 'status' => 'active']
+                ['unit' => $medicine['unit'], 'stock' => 0, 'status' => 'active']
             );
+
+            if ($record->wasRecentlyCreated) {
+                $record->addBatch($medicine['stock'], null);
+            }
         }
 
         $this->call(DemoDataSeeder::class);

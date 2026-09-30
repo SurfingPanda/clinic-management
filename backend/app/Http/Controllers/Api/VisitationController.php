@@ -110,7 +110,15 @@ class VisitationController extends Controller
             }
 
             $medicine = Medicine::where('id', $line->medicine_id)->lockForUpdate()->first();
-            $medicine->increment('stock', $line->quantity);
+
+            $allocation = $line->allocations()->pluck('quantity', 'medicine_batch_id')->all();
+
+            if ($allocation !== []) {
+                $medicine->returnToBatches($allocation);
+            } else {
+                // Dispensed before batch tracking existed: no batch to return to.
+                $medicine->addBatch($line->quantity, null);
+            }
 
             AuditLogger::log(
                 'restocked',
@@ -137,19 +145,29 @@ class VisitationController extends Controller
                 ]);
             }
 
-            if ($medicine->stock < $line['quantity']) {
+            $usable = $medicine->usableStock();
+            if ($usable < $line['quantity']) {
+                $expiredNote = $medicine->stock > $usable ? ' (expired stock excluded)' : '';
+
                 throw ValidationException::withMessages([
-                    'medicines' => ["Not enough stock for {$medicine->name}. Available: {$medicine->stock}."],
+                    'medicines' => ["Not enough stock for {$medicine->name}. Available: {$usable}{$expiredNote}."],
                 ]);
             }
 
-            $medicine->decrement('stock', $line['quantity']);
+            $allocation = $medicine->deduct($line['quantity']);
 
-            VisitationMedicine::create([
+            $dispensed = VisitationMedicine::create([
                 'visitation_id' => $visitation->id,
                 'medicine_id' => $medicine->id,
                 'quantity' => $line['quantity'],
             ]);
+
+            foreach ($allocation as $batchId => $quantity) {
+                $dispensed->allocations()->create([
+                    'medicine_batch_id' => $batchId,
+                    'quantity' => $quantity,
+                ]);
+            }
 
             AuditLogger::log(
                 'dispensed',

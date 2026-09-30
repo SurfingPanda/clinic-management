@@ -22,6 +22,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/me', [AuthController::class, 'updateProfile']);
+    Route::post('/me/photo', [AuthController::class, 'updateProfilePhoto']);
+    Route::delete('/me/photo', [AuthController::class, 'destroyProfilePhoto']);
     Route::put('/me/password', [AuthController::class, 'updatePassword']);
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::delete('/sessions/{tokenId}', [SessionController::class, 'destroy']);
@@ -44,7 +46,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/medicines', [MedicineController::class, 'index']);
         Route::post('/medicines', [MedicineController::class, 'store']);
         Route::put('/medicines/{medicine}', [MedicineController::class, 'update']);
-        Route::delete('/medicines/{medicine}', [MedicineController::class, 'destroy']);
+        Route::post('/medicines/{medicine}/restock', [MedicineController::class, 'restock']);
+        Route::delete('/medicines/{medicine}',[MedicineController::class, 'destroy']);
 
         Route::get('/blood-pressure-records', [BloodPressureRecordController::class, 'index']);
         Route::post('/blood-pressure-records', [BloodPressureRecordController::class, 'store']);

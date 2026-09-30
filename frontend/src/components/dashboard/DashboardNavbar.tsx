@@ -25,7 +25,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   Sheet,
   SheetTrigger,
@@ -408,6 +408,9 @@ export default function DashboardNavbar({ onLogout }: { onLogout: () => void }) 
             <DropdownMenuTrigger className="group flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-medium text-foreground outline-none transition-all duration-200 hover:bg-muted data-popup-open:bg-muted">
               <span className="flex items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 p-[1.5px]">
                 <Avatar size="sm">
+                  {user?.profile_photo_url && (
+                    <AvatarImage src={user.profile_photo_url} alt={user.name} />
+                  )}
                   <AvatarFallback className="bg-background text-primary">
                     {initialsOf(user?.name ?? "?")}
                   </AvatarFallback>

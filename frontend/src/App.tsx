@@ -18,7 +18,7 @@ import AuditLogs from "@/components/dashboard/AuditLogs"
 import Calendar from "@/components/dashboard/Calendar"
 import ManageUsers from "@/components/dashboard/ManageUsers"
 import AccountSettings from "@/components/dashboard/AccountSettings"
-import ComingSoon from "@/components/dashboard/ComingSoon"
+import MedicalCertificates from "@/components/dashboard/MedicalCertificates"
 
 function App() {
   return (
@@ -41,7 +41,7 @@ function App() {
           <Route path="employee-visitation" element={<EmployeeVisitation />} />
           <Route path="consultation" element={<Consultation />} />
           <Route path="bp-monitoring" element={<BpMonitoring />} />
-          <Route path="medical-certificates" element={<ComingSoon title="Medical Certificates" />} />
+          <Route path="medical-certificates" element={<MedicalCertificates />} />
           <Route path="incident-reports" element={<IncidentReports />} />
           <Route path="absenteeism" element={<Absenteeism />} />
           <Route path="inventory" element={<Inventory />} />

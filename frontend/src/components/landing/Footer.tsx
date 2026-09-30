@@ -11,7 +11,11 @@ const QUICK_LINKS = [
 
 export default function Footer() {
   return (
-    <footer id="contact" className="border-t border-border/60 bg-card">
+    <footer id="contact" className="relative border-t border-border/60 bg-card">
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-border to-transparent"
+      />
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-3">
           <div>
@@ -70,9 +74,14 @@ export default function Footer() {
                 <Phone className="size-4 shrink-0 text-primary" />
                 Local ext. 1234
               </li>
-              <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                <Mail className="size-4 shrink-0 text-primary" />
-                clinic@company.com
+              <li>
+                <a
+                  href="mailto:clinic@company.com"
+                  className="flex items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Mail className="size-4 shrink-0 text-primary" />
+                  clinic@company.com
+                </a>
               </li>
             </ul>
           </div>
@@ -81,7 +90,7 @@ export default function Footer() {
         <Separator className="my-8" />
 
         <p className="text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Eljin Corp. Internal use only.
+          © {new Date().getFullYear()} Eljin Corp. All rights reserved.
         </p>
       </div>
     </footer>

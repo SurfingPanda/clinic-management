@@ -25,3 +25,7 @@ dist.zip
 *.njsproj
 *.sln
 *.sw?
+
+# Local screenshots and archives (never ship these)
+screenshots
+*.zip

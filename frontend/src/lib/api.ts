@@ -1,6 +1,7 @@
 import { clearToken, getToken } from "@/lib/auth"
+import { API_URL } from "@/lib/config"
 
-export const API_URL = import.meta.env.VITE_API_URL
+export { API_URL }
 
 export function authHeaders(): HeadersInit {
   const token = getToken()

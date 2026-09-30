@@ -7,6 +7,7 @@ use App\Http\Resources\MedicineResource;
 use App\Models\Medicine;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MedicineController extends Controller
 {
@@ -25,7 +26,15 @@ class MedicineController extends Controller
     {
         $validated = $request->validate($this->rules());
 
-        $medicine = Medicine::create($this->attributes($validated));
+        $medicine = DB::transaction(function () use ($validated) {
+            $medicine = Medicine::create([...$this->attributes($validated), 'stock' => 0, 'expiry_date' => null]);
+
+            if ($validated['stock'] > 0) {
+                $medicine->addBatch($validated['stock'], $validated['expiryDate'] ?? null);
+            }
+
+            return $medicine;
+        })->load('batches');
 
         AuditLogger::log(
             'created',
@@ -44,9 +53,36 @@ class MedicineController extends Controller
     {
         $validated = $request->validate($this->rules());
 
-        $oldStock = $medicine->stock;
+        [$medicine, $oldStock] = DB::transaction(function () use ($medicine, $validated) {
+            $medicine = Medicine::whereKey($medicine->id)->lockForUpdate()->firstOrFail();
+            $oldStock = $medicine->stock;
 
-        $medicine->update($this->attributes($validated));
+            $medicine->update([
+                'name' => $validated['name'],
+                'unit' => $validated['unit'],
+                'status' => $validated['status'],
+            ]);
+
+            // Stock is kept per batch: a higher number receives a new batch, a
+            // lower one writes stock off (earliest expiry first). To change a
+            // single batch's expiry the item must have exactly one batch.
+            $difference = $validated['stock'] - $medicine->stock;
+            $expiry = $validated['expiryDate'] ?? null;
+
+            if ($difference > 0) {
+                $medicine->addBatch($difference, $expiry);
+            } elseif ($difference < 0) {
+                $medicine->deduct(-$difference, includeExpired: true);
+            } else {
+                $active = $medicine->batches()->where('quantity_remaining', '>', 0)->get();
+                if ($active->count() === 1) {
+                    $active->first()->update(['expiry_date' => $expiry]);
+                    $medicine->refreshFromBatches();
+                }
+            }
+
+            return [$medicine->load('batches'), $oldStock];
+        });
 
         $description = "Updated medicine \"{$medicine->name}\"";
         if ($oldStock !== $medicine->stock) {
@@ -54,6 +90,38 @@ class MedicineController extends Controller
         }
 
         AuditLogger::log('updated', 'Medicine', $medicine->id, $description);
+
+        return new MedicineResource($medicine);
+    }
+
+    /**
+     * Add received stock to an existing item.
+     */
+    public function restock(Request $request, Medicine $medicine)
+    {
+        $validated = $request->validate([
+            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'expiryDate' => ['nullable', 'date', 'after:today'],
+        ]);
+
+        // Each restock is its own batch, so its expiry date is tracked separately.
+        $medicine = DB::transaction(function () use ($medicine, $validated) {
+            $locked = Medicine::whereKey($medicine->id)->lockForUpdate()->firstOrFail();
+            $locked->addBatch($validated['quantity'], $validated['expiryDate'] ?? null);
+
+            return $locked->load('batches');
+        });
+
+        $added = $validated['quantity'];
+        $newStock = $medicine->stock;
+        $oldStock = $newStock - $added;
+
+        AuditLogger::log(
+            'restocked',
+            'Medicine',
+            $medicine->id,
+            "Restocked \"{$medicine->name}\" (+{$added}, stock {$oldStock} \u{2192} {$newStock})"
+        );
 
         return new MedicineResource($medicine);
     }
