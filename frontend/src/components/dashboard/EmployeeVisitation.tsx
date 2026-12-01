@@ -642,7 +642,7 @@ export default function EmployeeVisitation() {
                     <SectionLabel icon={Pill} tone="emerald">
                       Treatment
                     </SectionLabel>
-                    <Button type="button" variant="outline" size="sm" className="bg-background" onClick={addMedicineLine}>
+                    <Button type="button" variant="default" size="sm" className="border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600 hover:text-white" onClick={addMedicineLine}>
                       <Plus />
                       Add Medicine
                     </Button>
@@ -926,12 +926,14 @@ export default function EmployeeVisitation() {
                       <TableCell className="text-right">
                         <RowActions>
                           <RowActionButton
+                            className="text-sky-600 hover:bg-sky-50 hover:text-sky-700"
                             aria-label="View visitation record"
                             onClick={() => setViewingRecord(record)}
                           >
                             <Eye />
                           </RowActionButton>
                           <RowActionButton
+                            className="text-violet-600 hover:bg-violet-50 hover:text-violet-700"
                             aria-label="Print visit form"
                             onClick={() => printVisitationForm(record, getCurrentUser()?.name ?? "")}
                           >

@@ -898,6 +898,7 @@ export default function IncidentReports() {
                       <TableCell className="text-right">
                         <RowActions className="ml-auto">
                           <RowActionButton
+                            className="text-sky-600 hover:bg-sky-50 hover:text-sky-700"
                             aria-label="View incident report"
                             onClick={() => setViewingReport(report)}
                           >
@@ -911,6 +912,7 @@ export default function IncidentReports() {
                             <Pencil />
                           </RowActionButton>
                           <RowActionButton
+                            className="text-violet-600 hover:bg-violet-50 hover:text-violet-700"
                             aria-label="Print incident report"
                             onClick={() => printReport(report)}
                           >

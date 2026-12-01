@@ -996,13 +996,19 @@ export default function Inventory() {
                       <TableCell className="whitespace-nowrap text-muted-foreground">
                         {formatDateTime(medicine.updatedAt)}
                       </TableCell>
-                      <TableCell>
+                      <TableCell
+                        className={
+                          medicine.status === "active" && medicine.stock <= LOW_STOCK_THRESHOLD
+                            ? "bg-red-100 dark:bg-red-500/20"
+                            : undefined
+                        }
+                      >
                         {medicine.status === "inactive" ? (
                           <Badge variant="secondary">Inactive</Badge>
                         ) : medicine.stock <= 0 ? (
                           <Badge variant="destructive">Out of stock</Badge>
                         ) : medicine.stock <= LOW_STOCK_THRESHOLD ? (
-                          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
+                          <Badge className="bg-red-200 text-red-900 dark:bg-red-500/25 dark:text-red-300">
                             Low stock
                           </Badge>
                         ) : (

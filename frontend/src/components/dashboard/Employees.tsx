@@ -296,7 +296,15 @@ export default function Employees() {
                       className={zebraRowClass(index, "cursor-pointer")}
                       onClick={() => navigate(`/dashboard/employees/${employee.id}`)}
                     >
-                      <TableCell className="font-medium text-foreground">{employee.name}</TableCell>
+                      <TableCell>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/dashboard/employees/${employee.id}`)}
+                          className="font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary/80 hover:decoration-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {employee.name}
+                        </button>
+                      </TableCell>
                       <TableCell>{employee.department}</TableCell>
                       <TableCell>{employee.visitCount}</TableCell>
                       <TableCell className="whitespace-nowrap">
